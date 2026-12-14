@@ -121,23 +121,25 @@
     if(pl===undefined&&P.length)return shell('🎯 Choisis ton tireur',esc(team.n),`<div class="pk"><div class="pkl">${P.map((r,i)=>`<button data-i="${i}">${B(team)}${esc(r[0])}<small>${String(r[2]).replace('.',',')} pts</small></button>`).join('')}<button data-i="-1">${B(team)}Un joueur de l’équipe</button></div></div>`,true),S.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ft(team,+b.dataset.i>=0?P[+b.dataset.i][0]:null));
     const who=pl||'Ton joueur',key='cs-ft',best=store(key)||{};
     let shot=0,made=0,pts=0,streak=0,bestStreak=0,perfects=0,zone=.24+(window.CSW?CSW.ballBonus():0),pos=0,dir=1,speed=.9,lock=false,last=performance.now(),zs=.5-zone/2;
-    const prev=best[team.id];let earned=0;
-    // Points gagnés pour acheter des joueurs : 5 par panier, 8 si PARFAIT, bonus en fin de partie ; plafond de 150 par jour
-    const CAP=150,today=new Date().toISOString().slice(0,10);
+    const prev=best[team.id];let earned=0,lost=0;
+    // Tir raté : −50 pts (jamais en dessous de 0)
+    const penal=n=>{const k=Math.max(0,Math.min(n,window.CSW?CSW.bal():0));if(k&&window.CSW)CSW.spend(k);lost+=k;return k};
+    // Points gagnés pour acheter des joueurs : 200 par panier, 250 si PARFAIT, bonus en fin de partie ; plafond de 3000 par jour
+    const CAP=3000,today=new Date().toISOString().slice(0,10);
     const bank=n=>{const d=best.__day&&best.__day.d===today?best.__day:{d:today,n:0};const g=Math.max(0,Math.min(n,CAP-d.n));if(!g)return 0;d.n+=g;best.__day=d;store(key,best);earned+=g;if(window.CSW&&CSW.earn)CSW.earn(g);return g};
     shell('🎯 Lancers francs',`${esc(who)} · ${esc(team.n)}`,`<div class="fthud"><div><small>Points</small><b id="fpts">0</b></div><div class="ftmid"><div class="shots" id="fsh">${'<i></i>'.repeat(10)}</div><span id="fstreak" class="ftstreak"></span></div><div><small>Record</small><b id="fbest">${prev!=null?prev+'/10':'–'}</b></div><button class="ftsnd" id="fsnd" type="button" aria-label="Son">${SFX.on()?'🔊':'🔇'}</button></div>
       ${court(team,who)}
       <div class="ftz" id="fz"><div class="gz" id="fg"></div><div class="cur" id="fc"></div></div><button class="jgo ftgo" id="fgo">Tirer !</button>
-      <p class="jnote">Tire quand le ballon est dans la zone verte. <b>Au centre = PARFAIT</b>. <b>3 paniers de suite = 🔥 EN FEU</b> : score ×2.<br>💰 Chaque panier te rapporte <b>5 pts</b> (8 si PARFAIT) pour acheter des joueurs dans les packs de la Dream Team.</p>`,true);
+      <p class="jnote">Tire quand le ballon est dans la zone verte. <b>Au centre = PARFAIT</b>. <b>3 paniers de suite = 🔥 EN FEU</b> : score ×2.<br>💰 Chaque panier te rapporte <b>200 pts</b> (250 si PARFAIT), chaque tir raté te coûte <b>50 pts</b> pour acheter des joueurs dans les packs de la Dream Team.</p>`,true);
     const fg=$('fg'),fc=$('fc');const setZ=()=>{zs=rnd(.08,.92-zone);fg.style.left=zs*100+'%';fg.style.width=zone*100+'%'};setZ();
     $('fsnd').onclick=e=>{e.stopPropagation();SFX.toggle();$('fsnd').textContent=SFX.on()?'🔊':'🔇'};
     const loop=n=>{if($('sheet').hidden){stop();return}const dt=Math.min(.05,(n-last)/1000);last=n;if(!lock){pos+=dir*speed*dt;if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}fc.style.left=pos*100+'%'}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
     const pop=(t,cls)=>{const c=$('ftcourtw');if(!c)return;const d=document.createElement('div');d.className='ftpop '+(cls||'');d.textContent=t;c.append(d);setTimeout(()=>d.remove(),1100)};
     const shoot=()=>{if(lock||shot>=10)return;lock=true;const ok=pos>=zs&&pos<=zs+zone,perfect=ok&&Math.abs(pos-(zs+zone/2))<=zone*.17;
       if(ok){made++;streak++;bestStreak=Math.max(bestStreak,streak);if(perfect)perfects++;const fire=streak>=3,gain=(perfect?15:10)*(fire?2:1);pts+=gain;zone=Math.max(.07,zone-.025);speed+=.12;
-        const coins=bank(perfect?8:5);
+        const coins=bank(perfect?250:200);
         later(()=>{pop('+'+gain,perfect?'gold':'');if(streak===3)pop('🔥 EN FEU !','fire');if(coins)pop('+'+coins+' 💰','coin')},760)}
-      else{streak=0}
+      else{streak=0;const pl=penal(50);if(pl)later(()=>pop('−'+pl+' 💰','loss'),760)}
       const i=$('fsh').children[shot];i.className=ok?(perfect?'y p':'y'):'n';i.textContent=ok?(perfect?'★':'✓'):'✗';shot++;
       try{navigator.vibrate&&navigator.vibrate(ok?(perfect?[12,40,12]:12):[30,30,30])}catch(e){}
       fg.style.background=ok?'':'#c53030';SFX.shoot();throwBall(ok,{fire:streak>=3,perfect});
@@ -146,7 +148,7 @@
         const w=$('ftcourtw');if(w)w.classList.toggle('fire',streak>=3)},800);
       later(()=>{fg.style.background='';if(shot<10){resetBall();setZ();lock=false;return}finish()},1350)};
     function finish(){const rec=prev==null||made>prev;if(rec){best[team.id]=made}
-      store(key,best);const bonus=bank((made===10?20:0)+(rec&&prev!=null?10:0));const full=(best.__day&&best.__day.d===today?best.__day.n:0)>=CAP;
+      store(key,best);const bonus=bank((made===10?500:0)+(rec&&prev!=null?200:0));const full=(best.__day&&best.__day.d===today?best.__day.n:0)>=CAP;
       const stars=made>=9?3:made>=7?2:made>=5?1:0;
       const msg=made===10?'Sans faute ! Incroyable 🤯':stars===3?'Énorme série !':stars===2?'Très solide !':stars===1?'Pas mal, tu peux faire mieux !':'Ça arrive aux meilleurs… rejoue !';
       $('fz').style.display='none';$('fgo').remove();
@@ -154,7 +156,7 @@
       w.insertAdjacentHTML('afterend',`<div class="ftend"><div class="ftstars">${[1,2,3].map(k=>`<span class="${k<=stars?'on':''}" style="animation-delay:${k*.18}s">★</span>`).join('')}</div>
         <h3>${msg}</h3>${rec?`<div class="win" style="display:inline-block;margin:4px 0">🏆 Nouveau record avec ${esc(team.n)} !</div>`:''}
         <div class="ftsum"><div><b>${made}/10</b><small>paniers</small></div><div><b>${pts}</b><small>points</small></div><div><b>${perfects}</b><small>parfaits</small></div><div><b>${bestStreak}</b><small>meilleure série</small></div></div>
-        <div class="ftcoin">💰 <b>+${earned} pts</b> gagnés${bonus?` (dont ${bonus} de bonus)`:''} · tu as <b>${window.CSW?CSW.bal():0} pts</b>${full?'<br><small>Cagnotte du jour pleine (150 pts) : reviens demain pour en gagner plus !</small>':''}</div>
+        <div class="ftcoin">💰 <b>+${earned} pts</b> gagnés${bonus?` (dont ${bonus} de bonus)`:''}${lost?` · <b style="color:#b91c1c">−${lost} pts</b> perdus`:''} · tu as <b>${window.CSW?CSW.bal():0} pts</b>${full?'<br><small>Cagnotte du jour pleine (3000 pts) : reviens demain pour en gagner plus !</small>':''}</div>
         <button class="jgo" id="fagain">🔁 Rejouer</button><button class="jgo ftbuy" id="fbuy">🎁 Acheter des joueurs (packs)</button><div class="ftalt"><button class="chip" id="fplayer">Autre joueur</button><button class="chip" id="fteam">Autre équipe</button></div></div>`);
       $('fagain').onclick=()=>ft(team,pl);$('fbuy').onclick=()=>{stop();if(window.DT){DT.open();setTimeout(()=>{const b=document.querySelector('#shb [data-v="packs"]');if(b)b.click()},60)}};$('fplayer').onclick=()=>ft(team);$('fteam').onclick=()=>ft();
       $('fbest').textContent=best[team.id]+'/10';

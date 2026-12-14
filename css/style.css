@@ -502,3 +502,4 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .ftcoin{margin:6px 0 10px;padding:10px;border-radius:14px;background:linear-gradient(135deg,#fef3c7,#fde68a);color:#78350f;font-size:15px}
 .ftcoin small{color:#92400e}
 .ftbuy{background:linear-gradient(135deg,#1e3a8a,#3b82f6)!important;color:#fff!important;margin-top:8px}
+.ftpop.loss{left:auto;right:10%;top:8%;color:#fecaca;font-size:20px}
