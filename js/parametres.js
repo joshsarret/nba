@@ -64,6 +64,7 @@
   function draw(){const P=pads(),S=$('shb');
     S.innerHTML=`<div class="shh" style="background:linear-gradient(135deg,#334155,#0f172a)"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">⚙️ Paramètres</h2><p>Langue du commentateur, voix, manette et vibrations.</p></div>
       <div class="list">
+      ${window.CSACC?'<div class="lbl">👤 Mon compte</div><button class="mini" id="sacc" type="button" style="text-align:start;width:100%"><span style="flex:1" id="saccl">Mon compte</span><span>›</span></button>':''}
       <div class="lbl">🎙️ Commentateur des matchs</div>
       <div class="stabs" style="padding:0">${Object.keys(LG).map(k=>`<button class="chip" data-lg="${k}" aria-pressed="${k===SET.lang}">${LG[k][0]}</button>`).join('')}</div>
       <label class="adr"><span>🔊 Voix du commentateur</span><input type="checkbox" id="svoice" ${SET.voice?'checked':''} style="width:24px;min-height:24px"></label>
@@ -85,7 +86,7 @@
     $('svoice').onchange=e=>{SET.voice=e.target.checked;saveSet();if(SET.voice)speak(t('test'))};
     $('srate').onchange=e=>{SET.rate=+e.target.value||1;saveSet()};
     $('stest').onclick=()=>{const was=SET.voice;SET.voice=true;speak(t('test'));SET.voice=was};
-    $('spad').onchange=e=>{SET.pad=e.target.checked;saveSet()};$('svib').onchange=e=>{SET.vib=e.target.checked;saveSet()};$('sref').onclick=draw;if($('sinst'))$('sinst').onclick=()=>window.CSINST&&CSINST.open()}
+    $('spad').onchange=e=>{SET.pad=e.target.checked;saveSet()};$('svib').onchange=e=>{SET.vib=e.target.checked;saveSet()};$('sref').onclick=draw;if($('sinst'))$('sinst').onclick=()=>window.CSINST&&CSINST.open();if($('sacc')){$('sacc').onclick=()=>CSACC.open();CSACC.label().then(t=>{const l=$('saccl');if(l)l.textContent=t})}}
   window.CSET={open,get:()=>SET};
   addEventListener('gamepadconnected',()=>{if(!$('sheet').hidden&&$('spl'))draw()});
   const top=document.querySelector('header .top');if(top){const b=document.createElement('button');b.className='gear';b.type='button';b.setAttribute('aria-label','Paramètres');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';b.onclick=open;const av=top.querySelector('.avb');top.insertBefore(b,av||top.querySelector('.jbtn'))}
