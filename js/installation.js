@@ -58,7 +58,8 @@
   }
   function hide(){if(bar){bar.remove();bar=null}}
 
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(bar){bar.querySelector('.go').textContent='Installer'}else show()});
+  const t0=Date.now();
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(bar){bar.querySelector('.go').textContent='Installer'}else setTimeout(show,Math.max(0,9000-(Date.now()-t0)))});
   addEventListener('appinstalled',()=>{deferred=null;hide();snooze()});
   if(IOS||ANDROID)setTimeout(show,9000);
 
