@@ -116,61 +116,203 @@
   function play(oppName,oppO,done,opp){const hx=D.five.filter(id=>id&&hurt(id));if(D.five.filter(Boolean).length<5||hx.length){view='team';draw();const n=document.createElement('p');n.className='jnote';n.style.color='#c53030';n.textContent=hx.length?'🚑 '+hx.map(id=>P(id).n).join(', ')+(hx.length>1?' sont blessés en vrai : remplace-les':' est blessé en vrai : remplace-le')+' avant de jouer.':'Mets 5 titulaires dans ton équipe avant de jouer.';const ct=S.querySelector('.court');if(ct)ct.before(n);return}
     const me=teamOvr(),nick=(window.CSW&&CSW.nick&&CSW.nick())||'Ma Dream Team';
     S.innerHTML=`<div class="shh dth"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">⭐ Match</h2><p>${esc(nick)} (${me.o}) contre ${esc(oppName)} (${oppO})</p></div>
-      <div class="jg"><button class="jc" id="mPlay" style="background:linear-gradient(135deg,#0b1d3a,#1d4ed8 60%,#f59e0b);color:#fff;border:0"><span class="ic" style="background:rgba(255,255,255,.15)">🎮</span><span><b>Jouer le match</b><small style="color:rgba(255,255,255,.85)">C’est toi qui joues : choisis le tireur et le tir, vise la zone verte, défends au bon moment. 4 quart-temps.</small></span></button>
+      <div class="jg"><button class="jc" id="mPlay" style="background:linear-gradient(135deg,#0b1d3a,#1d4ed8 60%,#f59e0b);color:#fff;border:0"><span class="ic" style="background:rgba(255,255,255,.15)">🎮</span><span><b>Jouer le match</b><small style="color:rgba(255,255,255,.85)">Tu diriges tes joueurs en direct : 5 contre 5 pendant 3 minutes, prolongation en 3 contre 3 si égalité, arbitres très sévères.</small></span></button>
       <button class="jc" id="mSim"><span class="ic" style="background:#fff1e6">⚡</span><span><b>Simulation rapide</b><small>Le match se joue tout seul en quelques secondes.</small></span></button></div>`;
     $('shx').onclick=closeTeam;$('mSim').onclick=()=>quickSim(oppName,oppO,done);$('mPlay').onclick=()=>liveGame(oppName,oppO,done,opp)}
+  // MATCH EN DIRECT : on dirige ses joueurs sur un vrai terrain.
+  // 5 contre 5 pendant 3 minutes ; en cas d'égalité, prolongation d'1 minute en 3 contre 3 (jusqu'à 3 fois, puis panier en or).
+  // Chrono des tirs 24 s, rebonds, interceptions, contres ; arbitres très sévères : faute = 30 s de pénalité, grosse faute = 2 min.
+  // Commandes : joystick (doigt), flèches/ZQSD, ou manette (stick gauche). Tir : maintenir puis relâcher dans le vert.
   function liveGame(oppName,oppO,done,opp){
-    const me=teamOvr(),F=D.five.map(P).filter(Boolean),OP=(opp&&opp.length?opp:['Le meneur adverse','L’arrière adverse','L’ailier adverse','L’ailier fort adverse','Le pivot adverse']).slice(0,5);
-    const nick=(window.CSW&&CSW.nick&&CSW.nick())||'Ma Dream Team',QN=4,PER=5,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-    let q=1,k=0,sa=0,sb=0,shooter=null,phase='att',lock=false,raf2=0,pos=0,dir=1,last=performance.now(),zs=.4,zw=.2,act=null,bonus=0;
-    const qa=[0,0,0,0],qb=[0,0,0,0],log=[],box={};F.forEach(x=>box[x.id]=0);
-    const sn=s=>s.split(' ').slice(-1)[0];
-    const stop2=()=>{cancelAnimationFrame(raf2);raf2=0};
-    S.innerHTML=`<div class="shh dth" style="padding-bottom:12px"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">🎮 ${esc(nick)} – ${esc(oppName)}</h2></div>
-      <div class="board" style="margin-top:10px"><div class="sc"><div class="nm">${esc(nick)}<br><small style="opacity:.7">${me.o}</small></div><div><span class="pts" id="la">0</span><span class="pts" style="color:#fff;opacity:.5"> – </span><span class="pts" id="lb">0</span></div><div class="nm">${esc(oppName)}<br><small style="opacity:.7">${oppO}</small></div></div><div class="bst" id="lq"></div></div>
-      <div class="lcourt" id="lc"><div class="lmsg" id="lm"></div></div><div id="lui"></div><div class="list" style="padding-top:0"><div class="lbl">Le match</div><div id="llog" class="llog"></div></div>`;
-    $('shx').onclick=()=>{stop2();closeTeam()};
-    const upd=()=>{$('la').textContent=sa;$('lb').textContent=sb;$('lq').textContent=q<=QN?`${q}${q===1?'er':'e'} quart-temps · action ${Math.min(k+1,PER)}/${PER}`:'Fin du match'};
-    const say=(t,c)=>{const m=$('lm');if(!m)return;if(window.CSC)CSC.speak(t);m.textContent=t;m.className='lmsg pop '+(c||'');log.unshift(t);$('llog').innerHTML=log.slice(0,12).map(x=>`<div class="mini" style="min-height:0;padding:6px 10px;font-size:13px">${esc(x)}</div>`).join('')};
-    const ui=h=>{const u=$('lui');if(u)u.innerHTML=h};
+    const me=teamOvr(),ALL=D.five.map(P).filter(Boolean),nick=(window.CSW&&CSW.nick&&CSW.nick())||'Ma Dream Team';
+    const DEFN=['Le meneur adverse','L’arrière adverse','L’ailier adverse','L’ailier fort adverse','Le pivot adverse'];
+    const OPN=(opp&&opp.length?opp:DEFN).slice(0,5).map(String);while(OPN.length<5)OPN.push(DEFN[OPN.length]);
+    const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pick=a=>a[Math.floor(Math.random()*a.length)],dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const sn=s=>String(s).split(' ').slice(-1)[0];
+    const mmss=t=>Math.floor(Math.max(0,t)/60)+':'+String(Math.floor(Math.max(0,t))%60).padStart(2,'0');
+    const myCol=(getComputedStyle(document.documentElement).getPropertyValue('--or').trim())||'#f26b1d';
+    // Terrain (unités du dessin) : nous attaquons le panier de droite, l'adversaire celui de gauche
+    const W=600,H=340,CX0=30,CX1=570,CY0=28,CY1=312,HOOP={a:{x:545,y:170},b:{x:55,y:170}},R3=136;
+    const mk=(team,i,x,n,o,p,rb,as)=>({team,i,x,y:70+i*50,vx:0,vy:0,n,o,p:p||10,rb:rb||4,as:as||2,pen:0,out:false,big:false});
+    const A=ALL.map((x,i)=>Object.assign(mk('a',i,200,x.n,x.o,x.p,x.rb,x.as),{id:x.id}));
+    const B=OPN.map((n,i)=>{const x=POOL.find(y=>y.n===n);return mk('b',i,400,n,x?x.o:oppO,x?x.p:10,x?x.rb:4,x?x.as:2)});
+    const ALLP=[...A,...B],box={},reb={};A.forEach(p=>{box[p.id]=0;reb[p.id]=0});
+    let clock=180,ot=0,sc=24,sa=0,sb=0,fa=0,fb=0,over=false,paused=false,raf=0,lastT=0,msgT=0,msg='',msgC='',ctrl=A[0],poss='a',shoot=null,talkOpen=false,stopEnd=null;
+    const ball={o:null,x:300,y:170,z:0,st:'held',from:null,to:null,t:0,dur:0,sx:0,sy:0,ex:0,ey:0,make:false,pts:2,shooter:null,blockable:0};
+    const K={},joy={x:0,y:0,on:false};
+    window.CSLIVE=true;
+    S.innerHTML=`<div class="shh dth" style="padding-bottom:10px"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">🎮 ${esc(nick)} – ${esc(oppName)}</h2><p>5 contre 5 · 3 minutes · prolongation en 3 contre 3 · arbitres très sévères</p></div>
+      <div class="lv"><canvas id="lvc" width="${W}" height="${H}" aria-label="Terrain du match en direct"></canvas>
+        <div class="lvctl"><div class="lvjoy" id="lvj"><i id="lvk"></i></div>
+          <div class="lvbtn"><button id="lvb1" type="button">🏀<b>TIRER</b><small>maintenir · relâcher</small></button><button id="lvb2" type="button">🤝<b>PASSE</b><small>au plus libre</small></button><button id="lvb3" type="button" class="sm">🔁<b>CHANGER</b></button><button id="lvb4" type="button" class="sm">💬<b>PARLER</b></button></div></div>
+        <div class="lvmeter" id="lvm" hidden><i id="lvmf"></i><span></span></div>
+        <div id="lvtalk"></div>
+        <p class="jnote" style="padding:6px 16px">Déplace ton joueur (cercle jaune) avec le joystick, les flèches/ZQSD ou la manette. <b>Attaque</b> : TIRER (maintiens puis relâche dans le vert) ou PASSE. <b>Défense</b> : TIRER = contrer, PASSE = intercepter, CHANGER = prendre le défenseur le plus proche du ballon. Clavier : espace = tirer/contrer, E = passe/intercepter, R = changer. Manette : A/Croix, X/Carré, B/Rond.</p>
+        <div id="lvlog" class="llog" style="padding:0 16px 10px"></div></div>`;
+    const cv=$('lvc'),ctx=cv.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+    const logs=[];const say=(t,c)=>{msg=t;msgC=c||'';msgT=2.6;logs.unshift(t);const l=$('lvlog');if(l)l.innerHTML=logs.slice(0,8).map(x=>`<div class="mini" style="min-height:0;padding:5px 10px;font-size:13px">${esc(x)}</div>`).join('');try{if(window.CSC)CSC.speak(t)}catch(e){}};
     const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-    const bar=(label,cb)=>{ui(`<div class="ftz" id="lz"><div class="gz" id="lg"></div><div class="cur" id="lcur"></div></div><button class="jgo" id="lgo">${label}</button><p class="jnote" style="padding-bottom:6px">Touche quand le curseur est dans la zone verte (ou la barre d’espace).</p>`);
-      const g=$('lg'),c=$('lcur');g.style.left=zs*100+'%';g.style.width=zw*100+'%';pos=Math.random();dir=1;lock=false;last=performance.now();const sp=.75+q*.12;
-      const loop=n=>{if($('sheet').hidden||!$('lcur')){stop2();return}const dt=Math.min(.05,(n-last)/1000);last=n;if(!lock){pos+=dir*sp*dt;if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}c.style.left=pos*100+'%'}raf2=requestAnimationFrame(loop)};raf2=requestAnimationFrame(loop);
-      const hit=()=>{if(lock)return;lock=true;stop2();const ok=pos>=zs&&pos<=zs+zw;g.style.background=ok?'':'#c53030';setTimeout(()=>cb(ok),450)};
-      $('lgo').onclick=hit;$('lz').onclick=hit;S.onkeydown=e=>{if(e.key===' '&&$('lgo')){e.preventDefault();hit()}}};
-    function next(){upd();if(k>=PER){k=0;q++;if(q>QN)return end();say(CSC.t('q',{q}))}upd();attack()}
-    function attack(){phase='att';ui(`<div class="lbl" style="padding:4px 16px 0">🏀 Attaque : qui prend le ballon ?</div><div class="lpl">${F.map(x=>`<button data-sh="${esc(x.id)}"><b>${x.o}</b>${esc(sn(x.n))}<small>${String(x.p).replace('.',',')} pts</small></button>`).join('')}</div>`);
-      S.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{shooter=F.find(x=>x.id===b.dataset.sh);chooseShot()})}
-    function chooseShot(){ui(`<div class="lbl" style="padding:4px 16px 0">${esc(shooter.n)} a le ballon. Quel tir ?</div><div class="lact"><button data-a="3">🎯<b>Tir à 3 points</b><small>Difficile · 3 pts</small></button><button data-a="2">🏀<b>Mi-distance</b><small>Moyen · 2 pts</small></button><button data-a="L">💨<b>Pénétration</b><small>Facile · 2 pts</small></button><button data-a="P">🤝<b>Passe</b><small>Le prochain tir est plus facile</small></button></div>`);
-      S.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{act=b.dataset.a;if(act==='P'){bonus=Math.min(.08,bonus+.05);const o=F.filter(x=>x!==shooter);shooter=o[Math.floor(Math.random()*o.length)];say(CSC.t('pass',{p:sn(shooter.n)}));vib(8);return chooseShot()}
-        const base=act==='3'?.13:act==='2'?.18:.24;zw=clamp(base+(shooter.o-75)*.004-(oppO-75)*.003+bonus,.06,.42);zs=rnd(.05,.95-zw);bonus=0;
-        $('lc').className='lcourt '+(act==='3'?'s3':act==='2'?'s2':'sl');bar('Tirer !',ok=>{const pts=act==='3'?3:2;if(ok){sa+=pts;qa[q-1]+=pts;box[shooter.id]+=pts;say(CSC.t(act==='3'?'m3':act==='L'?'ml':'m2',{p:sn(shooter.n)}),'ok');vib([15,30,15])}else{say(CSC.t('miss',{p:sn(shooter.n)}),'ko');vib(30)}upd();setTimeout(defend,900)})})}
-    function defend(){phase='def';const who=OP[Math.floor(Math.random()*OP.length)];ui(`<div class="lbl" style="padding:4px 16px 0">🛡️ Défense : ${esc(who)} attaque. Que fais-tu ?</div><div class="lact"><button data-d="c">✋<b>Contrer</b><small>Vise juste pour bloquer</small></button><button data-d="i">🧤<b>Interception</b><small>Risqué · contre-attaque +2</small></button><button data-d="z">🧱<b>Zone</b><small>Pas de jeu, défense solide</small></button></div>`);
-      const pBase=clamp(.48+(oppO-me.o)*.012,.22,.75),three=Math.random()<.3,pts=three?3:2;
-      const theyScore=(p,why)=>{if(Math.random()<p){sb+=pts;qb[q-1]+=pts;say(CSC.t(pts===3?'they3':'they2',{w:why||'',p:who,t:oppName}),'ko')}else say(CSC.t('dmiss',{p:who}),'ok');upd();k++;setTimeout(next,900)};
-      S.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=b.dataset.d;$('lc').className='lcourt def';
-        if(d==='z'){theyScore(pBase*.92,'');return}
-        zw=d==='c'?clamp(.2+(me.o-oppO)*.004,.08,.32):clamp(.1+(me.o-oppO)*.003,.05,.2);zs=rnd(.05,.95-zw);
-        bar(d==='c'?'Contrer !':'Intercepter !',ok=>{if(d==='c'){if(ok){say(CSC.t('blk',{p:who}),'ok');vib([20,40,20]);upd();k++;setTimeout(next,900)}else theyScore(Math.min(.9,pBase+.08),CSC.t('bf'))}
-          else{if(ok){const s=F[Math.floor(Math.random()*F.length)];sa+=2;qa[q-1]+=2;box[s.id]+=2;say(CSC.t('stl',{p:sn(s.n)}),'ok');vib([20,40,20]);upd();k++;setTimeout(next,900)}else theyScore(.85,CSC.t('sf'))}})})}
-    function end(){stop2();upd();if(sa===sb){const s=F[Math.floor(Math.random()*F.length)];sa+=2;box[s.id]+=2;say(CSC.t('ot',{p:sn(s.n)}),'ok');upd()}
-      const win=sa>sb,got=done(win),ups=gainXP(win),top=F.slice().sort((a,b)=>box[b.id]-box[a.id])[0];vib(win?[30,60,30,60,60]:[60]);
-      ui(`<div class="list"><div class="mini win" style="background:${win?'#1f9d55':'#6b7280'};color:#fff;border:0"><span style="font-size:22px">${win?'🏆':'💪'}</span><b>${win?'Victoire':'Défaite'} ${sa}–${sb}</b></div>
-        <div class="mini">⭐ Meilleur marqueur<span class="s">${esc(top.n)} · ${box[top.id]} pts</span></div>${gotRow(got,win)}
-        <div class="mini">📈 XP : titulaires +${win?30:20}, banc +10<span class="s">${ups.length?'⬆️ '+ups.map(id=>{const x=P(id);return esc(sn(x.n))+' '+x.o}).join(', '):''}</span></div>
-        <div class="mini">Quart-temps<span class="s">${qa.map((v,i)=>v+'‑'+qb[i]).join(' · ')}</span></div><button class="jgo" id="again" style="margin:4px 0">Continuer</button></div>`);$('again').onclick=()=>draw()}
-    say(CSC.t('start',{n:nick}));next()}
+    const whistle=()=>{if(window.CSAUDIO&&CSAUDIO.mine())return;try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=2900;g.gain.setValueAtTime(.05,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.45);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.45)}catch(e){}};
+    const quit=()=>{over=true;cancelAnimationFrame(raf);window.CSLIVE=false;removeEventListener('keydown',kd,true);removeEventListener('keyup',ku,true)};
+    $('shx').onclick=()=>{quit();closeTeam()};
+    // Terrain dessiné une seule fois (parquet, lignes, raquettes, public)
+    const bg=document.createElement('canvas');bg.width=W*dpr;bg.height=H*dpr;{const g=bg.getContext('2d');g.scale(dpr,dpr);
+      g.fillStyle='#1c1a24';g.fillRect(0,0,W,H);for(let i=0;i<260;i++){g.fillStyle=['#3b3346','#2b3a4a','#4a3b3b','#33405a','#5b4636'][i%5];g.beginPath();g.arc((i*23.7)%W,i%2?8+(i%3)*5:H-8-(i%3)*5,3.2,0,7);g.fill()}
+      g.fillStyle='#6d28d9';g.fillRect(CX0-14,CY0-12,CX1-CX0+28,CY1-CY0+24);
+      for(let y=CY0;y<CY1;y+=10){g.fillStyle=(y/10)%2?'#d9a066':'#d29a5f';g.fillRect(CX0,y,CX1-CX0,10)}
+      g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(CX0,CY0,CX1-CX0,CY1-CY0);g.beginPath();g.moveTo(300,CY0);g.lineTo(300,CY1);g.stroke();g.beginPath();g.arc(300,170,34,0,7);g.stroke();
+      [[HOOP.b,1],[HOOP.a,-1]].forEach(([h,s])=>{const bx=s>0?CX0:CX1;g.fillStyle='rgba(124,58,237,.55)';g.fillRect(s>0?bx:bx-110,140,110,60);g.strokeRect(s>0?bx:bx-110,140,110,60);
+        g.beginPath();g.arc(s>0?bx+110:bx-110,170,30,s>0?-Math.PI/2:Math.PI/2,s>0?Math.PI/2:Math.PI*1.5);g.stroke();
+        g.beginPath();g.moveTo(bx,40);g.lineTo(bx+s*45,40);g.arc(h.x,170,R3,s>0?-1.13:Math.PI+1.13,s>0?1.13:Math.PI-1.13,s<0);g.lineTo(bx,300);g.stroke();
+        g.fillStyle='#e2e8f0';g.fillRect(s>0?bx+12:bx-15,150,3,40);g.strokeStyle='#f76707';g.lineWidth=3;g.beginPath();g.arc(h.x,170,9,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=2.5});
+      g.fillStyle='rgba(255,255,255,.22)';g.font='800 28px Barlow Condensed,system-ui';g.textAlign='center';g.fillText('COURTSIDE',300,180)}
+    // Positions de jeu (relatives au panier attaqué)
+    const SPOT5=[[-240,0],[-170,-95],[-170,95],[-60,-120],[-60,120]],SPOT3=[[-200,0],[-120,-100],[-120,100]];
+    const att=t=>t==='a'?HOOP.a:HOOP.b,sgn=t=>t==='a'?1:-1;
+    const onc=t=>(t==='a'?A:B).filter(p=>!p.out&&!p.pen);
+    const spotOf=p=>{const L=ot?SPOT3:SPOT5,k=onc(p.team).indexOf(p),s=L[(k<0?0:k)%L.length],h=att(p.team);return{x:h.x+s[0]*sgn(p.team)*-1*-1,y:h.y+s[1]}};
+    // spotOf : pour l'équipe A (attaque à droite) on place les joueurs à gauche du panier droit
+    const spot=p=>{const L=ot?SPOT3:SPOT5,on=onc(p.team),k=Math.max(0,on.indexOf(p)),s=L[k%L.length],h=att(p.team),sg=sgn(p.team);return{x:h.x+s[0]*sg,y:h.y+s[1]}};
+    const setPeriod=()=>{// 3 contre 3 en prolongation : on garde les 3 meilleurs disponibles
+      ALLP.forEach(p=>p.out=false);if(ot){['a','b'].forEach(t=>{const L=(t==='a'?A:B).slice().sort((x,y)=>y.o-x.o);L.forEach((p,i)=>{if(i>=3)p.out=true})})}};
+    const resetPos=startTeam=>{ALLP.forEach(p=>{const s=spot(p);p.x=s.x+(p.team===startTeam?-sgn(p.team)*160:-sgn(p.team)*60);p.y=s.y;p.vx=p.vy=0;if(p.team!==startTeam){p.x=300+sgn(startTeam)*-20+rnd(-20,20);}});
+      const h=onc(startTeam)[0];giveBall(h);poss=startTeam;sc=24;if(startTeam==='a')ctrl=h;else ctrl=nearest(onc('a'),h)};
+    const nearest=(L,q)=>L.slice().sort((a,b)=>dist(a,q)-dist(b,q))[0];
+    const giveBall=p=>{ball.o=p;ball.st='held';ball.z=0;if(p){ball.x=p.x;ball.y=p.y;poss=p.team;if(p.team==='a')ctrl=p}};
+    const turnover=(t,txt)=>{// ballon à l'équipe t, remis en jeu depuis sa ligne de fond
+      if(txt)say(txt,t==='a'?'ok':'ko');const L=onc(t);const h=L[0];if(!h)return;const back=att(t==='a'?'b':'a');h.x=back.x+sgn(t)*25;h.y=170+rnd(-30,30);giveBall(h);sc=24;if(t==='b'&&ctrl.team==='a'){}else if(t==='b')ctrl=nearest(onc('a'),h)};
+    // Faute : pénalité 30 s (grosse faute : 2 min) ; si l'équipe est déjà réduite, lancer franc direct
+    const foul=(p,why)=>{whistle();vib([40,30,40]);const big=Math.random()<.25;const team=p.team,other=team==='a'?'b':'a';
+      if(onc(team).length<=(ot?2:3)){if(other==='a')sa++;else sb++;say(`🟥 Encore une faute de ${team==='a'?nick:oppName} : lancer franc direct, +1 pour ${other==='a'?nick:oppName} !`,other==='a'?'ok':'ko');turnover(other);return}
+      p.pen=big?120:30;p.big=big;if(team==='a')fa++;else fb++;
+      say(`${big?'🟥 GROSSE FAUTE':'🟨 FAUTE'} ${why} ${sn(p.n)} sort ${big?'2 minutes':'30 secondes'} !`,team==='a'?'ko':'ok');
+      if(Math.random()<.7){if(other==='a')sa++;else sb++;say(`🎯 Lancer franc réussi : +1 pour ${other==='a'?nick:oppName}.`,other==='a'?'ok':'ko')}
+      if(ctrl===p)ctrl=onc('a')[0]||ctrl;turnover(other)};
+    // Tir : probabilité selon la distance, la note et les vrais points du joueur, le défenseur le plus proche et la qualité du tir
+    const shotProb=(p,q)=>{const h=att(p.team),d=Math.hypot(p.x-h.x,p.y-h.y),three=d>R3,def=nearest(onc(p.team==='a'?'b':'a'),p),dd=def?dist(def,p):99;
+      let pr=d<45?.62:d<95?.48:three?.36:.42;pr+=(p.o-75)*.006+((p.p||10)-12)*.005-(p.team==='a'?(oppO-75)*.003:(me.o-75)*.003);if(dd<22)pr-=.2;else if(dd<45)pr-=.09;if(d>R3+90)pr-=.2;pr+=q||0;return{pr:clamp(pr,.03,.92),three}};
+    const release=(p,q)=>{if(ball.o!==p)return;const h=att(p.team),{pr,three}=shotProb(p,q);ball.o=null;ball.st='shot';ball.sx=p.x;ball.sy=p.y;ball.ex=h.x;ball.ey=h.y;ball.t=0;ball.dur=.55+Math.hypot(p.x-h.x,p.y-h.y)/700;ball.make=Math.random()<pr;ball.pts=three?3:2;ball.shooter=p;ball.blockable=.3;
+      if(p.team==='a'&&q<=-.2)say(`😬 Tir mal déclenché de ${sn(p.n)}…`)};
+    const pass=(p,to)=>{if(!to||ball.o!==p)return;ball.o=null;ball.st='pass';ball.sx=p.x;ball.sy=p.y;ball.to=to;ball.t=0;ball.dur=Math.max(.18,dist(p,to)/520);ball.from=p};
+    const openMate=p=>{const L=onc(p.team).filter(x=>x!==p);if(!L.length)return null;const D2=onc(p.team==='a'?'b':'a');return L.map(x=>({x,s:Math.min(...D2.map(d=>dist(d,x)),200)-dist(x,att(p.team))*.25})).sort((a,b)=>b.s-a.s)[0].x};
+    // ----- Commandes -----
+    const meter={on:false,v:0,dir:1};
+    const shootDown=()=>{if(over||paused)return;if(ball.o===ctrl&&poss==='a'){meter.on=true;meter.v=0;meter.dir=1;$('lvm').hidden=false}else defendBlock()};
+    const shootUp=()=>{if(!meter.on)return;meter.on=false;$('lvm').hidden=true;const v=meter.v,q=v>=.78&&v<=.92?.12:v>=.6&&v<=1?0:-.25;if(q>0)say(`✨ Tir parfait de ${sn(ctrl.n)} !`,'ok');release(ctrl,q)};
+    const passBtn=()=>{if(over||paused)return;if(ball.o===ctrl&&poss==='a'){pass(ctrl,openMate(ctrl))}else defendSteal()};
+    const switchBtn=()=>{if(poss==='b'&&ball.o){ctrl=nearest(onc('a'),ball.o)}else if(poss==='b'){ctrl=nearest(onc('a'),ball)}};
+    const defendBlock=()=>{if(ball.st==='shot'&&ball.shooter&&ball.shooter.team==='b'&&ball.blockable>0&&dist(ctrl,ball.shooter)<34){if(Math.random()<.4+(ctrl.o-75)*.01){ball.st='loose';ball.t=0;ball.dur=.5;ball.sx=ball.x;ball.sy=ball.y;ball.ex=ball.x-sgn('b')*rnd(40,80);ball.ey=ball.y+rnd(-50,50);say(`✋ CONTRE de ${sn(ctrl.n)} !`,'ok');vib([20,40,20])}else if(Math.random()<.3)foul(ctrl,'sur le contre :')}
+      else if(ball.o&&ball.o.team==='b'&&dist(ctrl,ball.o)<26&&Math.random()<.35)foul(ctrl,'(contact) :')};
+    const defendSteal=()=>{const h=ball.o;if(!h||h.team!=='b')return;if(dist(ctrl,h)>30){say('Trop loin pour intercepter : rapproche-toi !');return}
+      const r=Math.random();if(r<.28+(ctrl.o-h.o)*.01){giveBall(ctrl);say(`🧤 Interception de ${sn(ctrl.n)} !`,'ok');vib([20,40,20])}else if(r<.62)foul(ctrl,'en voulant intercepter :');else say(`${sn(h.n)} protège bien son ballon.`)};
+    const kd=e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','z','q','s','d','w','a',' ','e','r'].includes(k)){e.preventDefault();e.stopPropagation()}
+      if(k===' '&&!K[' ']){shootDown()}if(k==='e'&&!K.e)passBtn();if(k==='r'&&!K.r)switchBtn();K[k]=true};
+    const ku=e=>{const k=e.key.toLowerCase();K[k]=false;if(k===' ')shootUp()};
+    addEventListener('keydown',kd,true);addEventListener('keyup',ku,true);
+    const b1=$('lvb1');b1.onpointerdown=e=>{e.preventDefault();shootDown()};b1.onpointerup=b1.onpointerleave=e=>{shootUp()};
+    $('lvb2').onclick=passBtn;$('lvb3').onclick=switchBtn;$('lvb4').onclick=()=>{talkOpen=!talkOpen;drawTalk()};
+    const jz=$('lvj'),jk=$('lvk');const jmove=e=>{const r=jz.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),R=r.width/2;const f=Math.min(1,m/R);joy.x=m?dx/m*f:0;joy.y=m?dy/m*f:0;jk.style.transform=`translate(${joy.x*R*.6}px,${joy.y*R*.6}px)`};
+    jz.onpointerdown=e=>{joy.on=true;jz.setPointerCapture(e.pointerId);jmove(e)};jz.onpointermove=e=>{if(joy.on)jmove(e)};jz.onpointerup=jz.onpointercancel=()=>{joy.on=false;joy.x=joy.y=0;jk.style.transform=''};
+    let gpPrev={};
+    // Parler aux joueurs (arbitres très sévères : chambrer ou râler peut coûter une faute technique)
+    function drawTalk(){const t=$('lvtalk');if(!t)return;if(!talkOpen){t.innerHTML='';return}
+      t.innerHTML=`<div class="lact" style="padding-top:6px"><button data-t="go">📣<b>Encourager</b><small>Tirs un peu plus faciles</small></button><button data-t="ch">😏<b>Chambrer</b><small>Ou faute technique</small></button><button data-t="ref">🙄<b>Râler contre l’arbitre</b><small>Très risqué</small></button></div>`;
+      t.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t,sp=pick(onc('a'));talkOpen=false;drawTalk();if(!sp)return;
+        if(k==='go'){boost=6;say(`📣 ${sn(sp.n)} : « ${pick(['Allez, on lâche rien !','On défend ensemble !','C’est notre match !'])} »`,'ok')}
+        else if(k==='ch'){if(Math.random()<.45)foul(sp,'technique !');else{boost=4;say(`😏 ${sn(sp.n)} : « ${pick(['Tu ne m’arrêteras pas !','Regarde bien, je vais marquer.','Va falloir courir plus vite !'])} »`,'ok')}}
+        else{if(Math.random()<.8)foul(sp,'technique pour contestation !');else say(`🙄 ${sn(sp.n)} râle… dernier avertissement de l’arbitre !`)}})}
+    let boost=0;
+    // ----- IA et physique -----
+    const SPD=95;
+    const moveTo=(p,tx,ty,sp,dt)=>{const dx=tx-p.x,dy=ty-p.y,m=Math.hypot(dx,dy);if(m<3){p.vx*=.6;p.vy*=.6}else{const v=Math.min(sp,m*4);p.vx+=(dx/m*v-p.vx)*Math.min(1,dt*8);p.vy+=(dy/m*v-p.vy)*Math.min(1,dt*8)}};
+    let aiDecide=0;
+    function update(dt){
+      // pénalités
+      ALLP.forEach(p=>{if(p.pen>0){p.pen-=dt;if(p.pen<=0){p.pen=0;say(`🔁 ${sn(p.n)} revient sur le terrain.`);const s=spot(p);p.x=s.x;p.y=CY1-5}}});
+      if(ctrl.pen||ctrl.out)ctrl=onc('a')[0]||ctrl;
+      clock-=dt;sc-=ball.st==='held'||ball.st==='pass'?dt:0;if(boost>0)boost-=dt;
+      if(sc<=0&&ball.o){whistle();turnover(poss==='a'?'b':'a','⏱️ Violation des 24 secondes !');}
+      if(meter.on){meter.v+=meter.dir*dt*1.25;if(meter.v>1){meter.v=1;meter.dir=-1}if(meter.v<0){meter.v=0;meter.dir=1}$('lvmf').style.width=meter.v*100+'%'}
+      // manette
+      let gx=0,gy=0;try{const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);pads.forEach(p=>{const ax=p.axes||[];if(Math.abs(ax[0])>.2)gx=ax[0];if(Math.abs(ax[1])>.2)gy=ax[1];const bt=p.buttons||[];
+        if(bt[12]&&bt[12].pressed)gy=-1;if(bt[13]&&bt[13].pressed)gy=1;if(bt[14]&&bt[14].pressed)gx=-1;if(bt[15]&&bt[15].pressed)gx=1;
+        [0,2,1].forEach(i=>{const d=!!(bt[i]&&bt[i].pressed),k=p.index+':'+i;if(d&&!gpPrev[k]){if(i===0)shootDown();if(i===2)passBtn();if(i===1)switchBtn()}if(!d&&gpPrev[k]&&i===0)shootUp();gpPrev[k]=d})})}catch(e){}
+      const kx=(K.arrowright||K.d?1:0)-(K.arrowleft||K.q||K.a?1:0),ky=(K.arrowdown||K.s?1:0)-(K.arrowup||K.z||K.w?1:0);
+      let ix=joy.x+kx+gx,iy=joy.y+ky+gy;const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
+      const sp=SPD*(0.85+(ctrl.o-70)*.008);ctrl.vx+=(ix*sp-ctrl.vx)*Math.min(1,dt*10);ctrl.vy+=(iy*sp-ctrl.vy)*Math.min(1,dt*10);
+      const hd=ball.o;aiDecide-=dt;
+      ALLP.forEach(p=>{if(p===ctrl||p.out||p.pen)return;const team=p.team,attacking=poss===team,psp=SPD*(.78+(p.o-70)*.007);
+        if(attacking){if(hd===p){// porteur IA : avance vers le panier, passe ou tire
+            const h=att(team),d=Math.hypot(p.x-h.x,p.y-h.y),def=nearest(onc(team==='a'?'b':'a'),p),open=!def||dist(def,p)>40;
+            moveTo(p,h.x-sgn(team)*(d>R3+20?R3-10:40),h.y+(p.y<170?-30:30)*(d>120?1:.2),psp*.9,dt);
+            if(aiDecide<=0){aiDecide=rnd(.45,.9);if((open&&d<R3+15&&Math.random()<.55)||(d<55&&Math.random()<.7)||sc<4)release(p,team==='a'?.02*(boost>0):0);else if(Math.random()<.45+p.as*.02)pass(p,openMate(p))}}
+          else{const s=spot(p);moveTo(p,s.x+Math.sin(clock*1.3+p.i)*12,s.y+Math.cos(clock*1.1+p.i)*10,psp*.8,dt)}}
+        else{// défense individuelle : entre son attaquant et le panier
+          const L=onc(team),O=onc(team==='a'?'b':'a'),k=L.indexOf(p),m=O[k%Math.max(1,O.length)]||hd;if(!m)return;const h=att(team==='a'?'b':'a');
+          const f=hd===m?.3:.4;moveTo(p,m.x+(h.x-m.x)*f*.35,m.y+(h.y-m.y)*f*.35,psp,dt);
+          // l'IA adverse tente des interceptions (et commet des fautes : arbitres très sévères)
+          if(team==='b'&&hd===m&&dist(p,m)<24&&Math.random()<dt*.35){if(Math.random()<.3+(p.o-m.o)*.01){giveBall(p);say(`🧤 Interception de ${sn(p.n)}…`,'ko')}else if(Math.random()<.45)foul(p,'(contact) :')}}});
+      ALLP.forEach(p=>{if(p.out||p.pen)return;p.x=clamp(p.x+p.vx*dt,CX0+8,CX1-8);p.y=clamp(p.y+p.vy*dt,CY0+8,CY1-8)});
+      for(let i=0;i<ALLP.length;i++)for(let j=i+1;j<ALLP.length;j++){const a=ALLP[i],b=ALLP[j];if(a.out||b.out||a.pen||b.pen)continue;const d=dist(a,b);if(d>0&&d<18){const k=(18-d)/2/d;a.x-=(b.x-a.x)*k;a.y-=(b.y-a.y)*k;b.x+=(b.x-a.x)*k;b.y+=(b.y-a.y)*k}}
+      // ballon
+      if(ball.st==='held'&&ball.o){ball.x=ball.o.x+sgn(ball.o.team)*7;ball.y=ball.o.y+4;ball.z=4+Math.abs(Math.sin(performance.now()/120))*6}
+      else if(ball.st==='pass'){ball.t+=dt;const k=Math.min(1,ball.t/ball.dur),to=ball.to;ball.x=ball.sx+(to.x-ball.sx)*k;ball.y=ball.sy+(to.y-ball.sy)*k;ball.z=8;
+        const thief=onc(ball.from.team==='a'?'b':'a').find(d=>Math.hypot(d.x-ball.x,d.y-ball.y)<12);if(thief&&Math.random()<.08){giveBall(thief);say(`🧤 Passe interceptée par ${sn(thief.n)} !`,thief.team==='a'?'ok':'ko');return}
+        if(k>=1){if(to.out||to.pen){turnover(ball.from.team==='a'?'b':'a','Passe perdue !')}else giveBall(to)}}
+      else if(ball.st==='shot'){ball.t+=dt;ball.blockable-=dt;const k=Math.min(1,ball.t/ball.dur);ball.x=ball.sx+(ball.ex-ball.sx)*k;ball.y=ball.sy+(ball.ey-ball.sy)*k;ball.z=Math.sin(k*Math.PI)*(40+ball.dur*30)+k*12;
+        // contre de l'IA adverse
+        if(ball.shooter.team==='a'&&ball.blockable>0&&ball.t<.12){const d=nearest(onc('b'),ball.shooter);if(d&&dist(d,ball.shooter)<20&&Math.random()<.12){ball.st='loose';ball.t=0;ball.dur=.5;ball.sx=ball.x;ball.sy=ball.y;ball.ex=ball.x-rnd(40,80);ball.ey=ball.y+rnd(-50,50);say(`✋ Contré par ${sn(d.n)} !`,'ko');return}}
+        if(k>=1){const s=ball.shooter,t=s.team;if(ball.make){if(t==='a'){sa+=ball.pts;box[s.id]=(box[s.id]||0)+ball.pts;say(`${ball.pts===3?'🎯 TROIS POINTS':'🏀 Panier'} de ${sn(s.n)} ! +${ball.pts}`,'ok');vib([15,30,15])}else{sb+=ball.pts;say(`${sn(s.n)} marque ${ball.pts===3?'à 3 points':'2 points'} pour ${oppName}.`,'ko')}
+            try{window.CSSFX&&CSSFX.swish()}catch(e){}turnover(t==='a'?'b':'a')}
+          else{try{window.CSSFX&&CSSFX.clank()}catch(e){}ball.st='loose';ball.t=0;ball.dur=.55;ball.sx=ball.x;ball.sy=ball.y;ball.ex=ball.x-sgn(t)*rnd(20,70);ball.ey=ball.y+rnd(-60,60)}}}
+      else if(ball.st==='loose'){ball.t+=dt;const k=Math.min(1,ball.t/ball.dur);ball.x=ball.sx+(ball.ex-ball.sx)*k;ball.y=ball.sy+(ball.ey-ball.sy)*k;ball.z=Math.sin(k*Math.PI)*22;
+        // tout le monde va au rebond ; le plus proche (et le meilleur rebondeur) le prend
+        ALLP.forEach(p=>{if(p.out||p.pen||p===ctrl&&(joy.on||Math.hypot(ix,iy)>.1))return;moveTo(p,ball.ex,ball.ey,SPD,dt)});
+        if(k>=1){const c=ALLP.filter(p=>!p.out&&!p.pen).map(p=>({p,s:dist(p,ball)-p.rb*2.2+rnd(0,8)})).sort((a,b)=>a.s-b.s)[0];if(c&&c.s<45){const r=c.p;if(r.team==='a'&&r.id)reb[r.id]=(reb[r.id]||0)+1;say(`${r.team==='a'?'💪':'😤'} Rebond de ${sn(r.n)} !`,r.team==='a'?'ok':'ko');giveBall(r);sc=24}else{ball.sx=ball.x;ball.sy=ball.y;ball.ex=ball.x+rnd(-20,20);ball.ey=ball.y+rnd(-20,20);ball.t=0;ball.dur=.3}}}
+      if(poss==='b'&&ball.o&&ctrl.team==='a'&&dist(ctrl,ball.o)>160&&!(joy.on||Math.hypot(ix,iy)>.1)){moveTo(ctrl,ball.o.x,ball.o.y,SPD,dt)}
+      if(msgT>0)msgT-=dt;
+      if(clock<=0)return periodEnd()}
+    function periodEnd(){whistle();clock=0;
+      if(sa===sb){ot++;if(ot>3){const p=clamp(.5+(me.o-oppO)*.02,.25,.75);if(Math.random()<p){sa+=2;say('🏅 PANIER EN OR pour ton équipe !','ok')}else{sb+=2;say(`🏅 Panier en or pour ${oppName}…`,'ko')}return end()}
+        paused=true;say(`⏱️ ${sa}–${sb} ! PROLONGATION d’1 minute en 3 CONTRE 3 !`);setTimeout(()=>{if(over)return;clock=60;setPeriod();resetPos(Math.random()<.5?'a':'b');paused=false},1800);return}
+      end()}
+    function end(){if(over)return;quit();const win=sa>sb,got=done(win),ups=gainXP(win),FA=A.filter(p=>p.id),top=FA.slice().sort((a,b)=>(box[b.id]||0)-(box[a.id]||0))[0],tr=FA.slice().sort((a,b)=>(reb[b.id]||0)-(reb[a.id]||0))[0];vib(win?[30,60,30,60,60]:[60]);
+      setTimeout(()=>{const lv=S.querySelector('.lv');if(!lv)return;lv.insertAdjacentHTML('afterbegin',`<div class="list"><div class="mini win" style="background:${win?'#1f9d55':'#6b7280'};color:#fff;border:0"><span style="font-size:22px">${win?'🏆':'💪'}</span><b>${win?'Victoire':'Défaite'} ${sa}–${sb}${ot?` après ${ot>1?ot+' prolongations':'prolongation'} (3 contre 3)`:''}</b></div>
+        <div class="mini">⭐ Meilleur marqueur<span class="s">${esc(top.n)} · ${box[top.id]||0} pts</span></div><div class="mini">💪 Meilleur rebondeur<span class="s">${esc(tr.n)} · ${reb[tr.id]||0} reb</span></div>${gotRow(got,win)}
+        <div class="mini">🟨 Fautes<span class="s">${esc(nick)} ${fa} · ${esc(oppName)} ${fb}</span></div>
+        <div class="mini">📈 XP : titulaires +${win?30:20}, banc +10<span class="s">${ups.length?'⬆️ '+ups.map(id=>{const x=P(id);return esc(sn(x.n))+' '+x.o}).join(', '):''}</span></div><button class="jgo" id="again" style="margin:4px 0">Continuer</button></div>`);
+        const c=lv.querySelector('.lvctl');if(c)c.remove();$('again').onclick=()=>draw();S.scrollTop=0},300)}
+    // ----- Dessin -----
+    function render(){ctx.drawImage(bg,0,0,W,H);
+      // arbitres qui suivent le jeu le long des lignes
+      [[ball.x*.6+120,CY0-2],[ball.x*.6+120,CY1+2]].forEach(([x,y])=>{ctx.fillStyle='#111';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);ctx.stroke()});
+      const L=ALLP.filter(p=>!p.out&&!p.pen).sort((a,b)=>a.y-b.y);
+      L.forEach(p=>{ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+9,10,4,0,0,7);ctx.fill();
+        if(p===ctrl){ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y+9,15,6,0,0,7);ctx.stroke()}
+        ctx.fillStyle=p.team==='a'?myCol:'#0f172a';ctx.beginPath();ctx.arc(p.x,p.y,10,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle='#fff';ctx.font='800 9px Barlow Condensed,system-ui';ctx.textAlign='center';ctx.fillText(sn(p.n).slice(0,7).toUpperCase(),p.x,p.y-14);ctx.font='800 9px system-ui';ctx.fillText(String((p.i*7+4)%40),p.x,p.y+3)});
+      ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(ball.x,ball.y+6,5,2,0,0,7);ctx.fill();
+      ctx.fillStyle='#e8711c';ctx.strokeStyle='#3b1d07';ctx.lineWidth=1;ctx.beginPath();ctx.arc(ball.x,ball.y-ball.z,5.5,0,7);ctx.fill();ctx.stroke();
+      // tableau d'affichage
+      ctx.fillStyle='rgba(15,23,42,.85)';ctx.beginPath();ctx.roundRect?ctx.roundRect(190,2,220,22,8):ctx.rect(190,2,220,22);ctx.fill();
+      ctx.font='800 15px Barlow Condensed,system-ui';ctx.textAlign='center';ctx.fillStyle=myCol;ctx.fillText(String(sa),230,19);ctx.fillStyle='#e2e8f0';ctx.fillText(String(sb),370,19);
+      ctx.fillStyle=clock<=20?'#fca5a5':'#fff';ctx.fillText(mmss(clock)+(ot?'  PROL. 3c3':''),300,19);
+      ctx.font='800 11px Barlow Condensed,system-ui';ctx.fillStyle=sc<=5?'#ef4444':'#facc15';ctx.fillText(String(Math.max(0,Math.ceil(sc))),300,H-6);
+      const pens=ALLP.filter(p=>p.pen>0);if(pens.length){ctx.font='700 10px system-ui';ctx.textAlign='left';pens.forEach((p,i)=>{ctx.fillStyle=p.team==='a'?'#fecaca':'#bbf7d0';ctx.fillText(`⏱ ${sn(p.n)} ${mmss(p.pen)}`,6+(p.team==='a'?0:470),40+i*12)})}
+      if(msgT>0&&msg){ctx.font='800 13px system-ui';const w=Math.min(560,ctx.measureText(msg).width+20);ctx.fillStyle=msgC==='ok'?'rgba(22,163,74,.92)':msgC==='ko'?'rgba(197,48,48,.92)':'rgba(0,0,0,.7)';ctx.fillRect(300-w/2,H-44,w,24);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(msg.length>70?msg.slice(0,68)+'…':msg,300,H-27)}}
+    function loop(t){if(over)return;if(!$('lvc')){quit();return}const dt=Math.min(.05,lastT?(t-lastT)/1000:0);lastT=t;if(!paused&&!$('sheet').hidden)update(dt);render();raf=requestAnimationFrame(loop)}
+    window.CSLIVEDBG={setClock:v=>{clock=v},score:()=>[sa,sb,ot,clock,poss],setScore:(a,b)=>{sa=a;sb=b}};
+    setPeriod();resetPos('a');say(`Entre-deux ! 5 contre 5 : ${nick} contre ${oppName}. 3 minutes, arbitres très sévères !`);raf=requestAnimationFrame(loop)}
   function quickSim(oppName,oppO,done){const me=teamOvr(),hx=D.five.filter(id=>id&&hurt(id));if(D.five.filter(Boolean).length<5||hx.length){view='team';draw();const n=document.createElement('p');n.className='jnote';n.style.color='#c53030';n.textContent=hx.length?'🚑 '+hx.map(id=>P(id).n).join(', ')+(hx.length>1?' sont blessés en vrai : remplace-les':' est blessé en vrai : remplace-le')+' avant de jouer.':'Mets 5 titulaires dans ton équipe avant de jouer.';const ct=S.querySelector('.court');if(ct)ct.before(n);return}
-    const pA=1/(1+Math.exp(-(me.o-oppO)/4)),win=Math.random()<pA,rnd=(a,b)=>a+Math.random()*(b-a),lose=Math.round(rnd(88,102)),mg=1+Math.round(Math.abs(rnd(-1,1)+rnd(-1,1))*8),sMe=win?lose+mg:lose,sOp=win?lose:lose+mg;
+    const pA=1/(1+Math.exp(-(me.o-oppO)/4)),win=Math.random()<pA,rnd=(a,b)=>a+Math.random()*(b-a),lose=Math.round(rnd(6,12)),mg=1+Math.round(Math.abs(rnd(-1,1)+rnd(-1,1))*2),otq=mg===1&&Math.random()<.4,sMe=win?lose+mg:lose,sOp=win?lose:lose+mg;
     const split=s=>{const w=[0,0,0,0].map(()=>rnd(.21,.29)),t=w.reduce((x,y)=>x+y),q=w.map(x=>Math.floor(s*x/t));q[3]+=s-q.reduce((x,y)=>x+y);return q},qa=split(sMe),qb=split(sOp);
-    const F=D.five.map(P).filter(Boolean).sort((a,b)=>b.o-a.o),star=F[Math.floor(Math.random()*Math.min(3,F.length))],stp=Math.max(10,Math.round(star.p*rnd(.9,1.6)+rnd(0,6)));
+    const F=D.five.map(P).filter(Boolean).sort((a,b)=>b.o-a.o),star=F[Math.floor(Math.random()*Math.min(3,F.length))],stp=Math.max(3,Math.round(sMe*rnd(.35,.6)));
     const nick=(window.CSW&&CSW.nick&&CSW.nick())||'Ma Dream Team';
-    S.innerHTML=`<div class="shh dth"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">⭐ Match</h2><p>${esc(nick)} (${me.o}) contre ${esc(oppName)} (${oppO}) · match imaginaire</p></div>
+    S.innerHTML=`<div class="shh dth"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">⭐ Match</h2><p>${esc(nick)} (${me.o}) contre ${esc(oppName)} (${oppO}) · 5 contre 5 · 3 minutes · match imaginaire</p></div>
       <div class="board"><div class="sc"><div class="nm">${esc(nick)}</div><div><span class="pts" id="pa">0</span><span class="pts" style="color:#fff;opacity:.5"> – </span><span class="pts" id="pb">0</span></div><div class="nm">${esc(oppName)}</div></div><div class="bst" id="jst">Entre-deux…</div></div><div id="dres"></div>`;
     $('shx').onclick=closeTeam;let a=0,b=0;
-    [0,1,2,3].forEach(i=>setTimeout(()=>{if(!$('pa'))return;a+=qa[i];b+=qb[i];$('pa').textContent=a;$('pb').textContent=b;$('jst').textContent=['1er quart-temps','Mi-temps','3e quart-temps','Fin du match'][i];try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
-      if(i===3)setTimeout(()=>{if(!$('dres'))return;const got=done(win),ups=gainXP(win);$('dres').innerHTML=`<div class="list"><div class="mini win" style="background:${win?'#1f9d55':'#6b7280'};color:#fff;border:0"><span style="font-size:22px">${win?'🏆':'💪'}</span><b>${win?'Victoire':'Défaite'} ${sMe}–${sOp}</b></div>
+    [0,1,2,3].forEach(i=>setTimeout(()=>{if(!$('pa'))return;a+=qa[i];b+=qb[i];$('pa').textContent=a;$('pb').textContent=b;$('jst').textContent=['1re minute','2e minute','3e minute',otq?'Fin après prolongation (3 contre 3)':'Fin du match (3:00)'][i];try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
+      if(i===3)setTimeout(()=>{if(!$('dres'))return;const got=done(win),ups=gainXP(win);$('dres').innerHTML=`<div class="list"><div class="mini win" style="background:${win?'#1f9d55':'#6b7280'};color:#fff;border:0"><span style="font-size:22px">${win?'🏆':'💪'}</span><b>${win?'Victoire':'Défaite'} ${sMe}–${sOp}${otq?' après prolongation (3 contre 3)':''}</b></div>
         <div class="mini">⭐ ${esc(star.n)}<span class="s">${stp} pts</span></div>${gotRow(got,win)}<div class="mini">📈 XP : titulaires +${win?30:20}, banc +10<span class="s">${ups.length?'⬆️ '+ups.map(id=>{const x=P(id);return esc(x.n.split(' ').slice(-1)[0])+' '+x.o}).join(', '):''}</span></div>
         <p class="note" style="padding:0">Chances de victoire avant le match : ${Math.round(pA*100)} %.</p><button class="jgo" id="again" style="margin:4px 0">Continuer</button></div>`;$('again').onclick=()=>draw()},500)},600+i*900))}
   // En ligne : équipes partagées entre les personnes qui ont accès à l'appli

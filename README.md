@@ -33,6 +33,7 @@ js/pronos.js            Pronos à points
 js/defis.js             Cadeau du jour (série de jours) et 3 défis du jour
 js/manette.js           Manettes (PS4, PS5, Xbox, Switch) et clavier
 js/parametres.js        Paramètres : commentateur, voix, manette, touches, vibrations
+js/musique.js           Musique pendant les jeux (créée par l'appli) ou « Mon Spotify » (l'appli se met en silence)
 js/compte.js            Écran « Mon compte » : connexion, création de compte, déconnexion
 js/installation.js      Bouton et aide pour installer l'appli sur l'écran d'accueil
 js/start.js             Démarrage (toujours chargé en dernier)

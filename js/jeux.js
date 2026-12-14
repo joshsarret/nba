@@ -174,7 +174,7 @@
     for(let k=0;k<40;k++){const d=document.createElement('i');d.className='ftconf';d.style.left=Math.random()*100+'%';d.style.background=cols[k%cols.length];d.style.animationDelay=Math.random()*.4+'s';d.style.setProperty('--dx',(Math.random()*120-60)+'px');d.style.setProperty('--r',(Math.random()*720-360)+'deg');c.append(d);setTimeout(()=>d.remove(),2200)}}
   // Petits sons de match (générés par le navigateur, aucun fichier) : tir, filet, cercle, public. Coupables avec 🔊.
   const SFX=(()=>{let ac=null;const K='cs-sfx';
-    const on=()=>{try{return localStorage.getItem(K)!=='0'}catch(e){return true}};
+    const on=()=>{if(window.CSAUDIO&&CSAUDIO.mine())return false;try{return localStorage.getItem(K)!=='0'}catch(e){return true}};
     const ctx=()=>{if(!on())return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}};
     const noise=(a,dur,f,q,vol,att=.01)=>{const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
       const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl).connect(g).connect(a.destination);s.start()};

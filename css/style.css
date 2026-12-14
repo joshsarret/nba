@@ -569,3 +569,54 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .qmvs span{font:800 34px/1 "Barlow Condensed",system-ui,sans-serif}
 .qmvs i{font:italic 800 34px/1 "Barlow Condensed",system-ui,sans-serif;color:#facc15;text-shadow:0 2px 0 #7c2d12;animation:qmvs .6s both .2s}
 @keyframes qmvs{from{transform:scale(2.4);opacity:0}to{transform:none;opacity:1}}
+
+/* Match 3 contre 3 : chrono, pénalités, parler */
+.l3clock{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:6px;color:#fff}
+.l3clock span{font:800 34px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;padding:2px 12px;border-radius:10px;background:rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+.l3clock span.low{color:#fca5a5;animation:ftpulse .8s infinite}
+.l3clock small{opacity:.8;font-weight:700;font-size:12px}
+.l3pen{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px;min-height:22px}
+.l3pen span{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px}
+.l3pen .pa{background:#fecaca;color:#7f1d1d}.l3pen .pb{background:#bbf7d0;color:#14532d}.l3pen .ok{color:rgba(255,255,255,.75)}
+.l3talk{display:block;width:calc(100% - 32px);margin:8px 16px 4px;padding:12px;border-radius:16px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777)}
+.lpl button:disabled{opacity:.45;filter:grayscale(1)}
+
+/* Demi-terrain 3x3 du match jouable */
+.lcourt.l3c{height:auto;aspect-ratio:300/175;display:block;background:none;box-shadow:inset 0 0 0 3px rgba(255,255,255,.5)}
+.lcourt.l3c::after{content:none}
+.l3svg{display:block;width:100%;height:100%}
+.l3p,.l3b{transition:transform .55s cubic-bezier(.4,1.2,.5,1),opacity .4s}
+.l3b{transition-timing-function:ease-out}
+.lcourt.l3c .lmsg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:90%}
+.lcourt.l3c .lmsg:empty{display:none}
+.l3sc{font:800 22px/1 "Barlow Condensed",system-ui,sans-serif;min-width:34px;padding:4px 6px;border-radius:8px;background:#facc15;color:#1a0d04;text-align:center}
+.l3sc.low{background:#ef4444;color:#fff;animation:ftpulse .6s infinite}
+
+/* Match en direct */
+.lv canvas{display:block;width:calc(100% - 16px);margin:8px 8px 0;border-radius:14px;box-shadow:0 10px 26px -14px rgba(0,0,0,.7);touch-action:none;background:#1c1a24}
+.lvctl{display:flex;align-items:center;gap:12px;padding:10px 12px 0;user-select:none;-webkit-user-select:none}
+.lvjoy{width:118px;height:118px;flex:none;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.06),rgba(0,0,0,.12));border:2px solid var(--line);display:grid;place-items:center;touch-action:none}
+.lvjoy i{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#facc15,#f59e0b);box-shadow:0 4px 10px -3px rgba(0,0,0,.5);transition:transform .05s}
+.lvbtn{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lvbtn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:60px;border-radius:16px;color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.lvbtn b{font:800 18px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.03em}.lvbtn small{font-size:10px;opacity:.85}
+#lvb1{background:linear-gradient(135deg,#ea580c,#f59e0b)}#lvb2{background:linear-gradient(135deg,#2563eb,#06b6d4)}
+.lvbtn .sm{min-height:44px;font-size:15px;background:linear-gradient(135deg,#475569,#1e293b)}#lvb4{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.lvbtn .sm b{font-size:14px}
+.lvmeter{position:relative;height:16px;margin:8px 16px 0;border-radius:99px;background:linear-gradient(90deg,#ef4444 0 60%,#facc15 60% 78%,#22c55e 78% 92%,#facc15 92%);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.lvmeter i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.55);border-right:3px solid #111}
+
+/* Bouton musique */
+.musb{position:fixed;left:10px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:60;width:42px;height:42px;border-radius:50%;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding-bottom:12px;font-size:20px;align-items:center;padding:0;background:rgba(26,13,4,.82);color:#fff;box-shadow:0 6px 16px -6px rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.musb.on{background:linear-gradient(135deg,#7c3aed,#db2777);align-items:flex-end;padding-bottom:11px}
+.musb i{width:4px;border-radius:2px;background:#fff;animation:mbar .8s ease-in-out infinite}
+.musb i:nth-child(1){height:8px}.musb i:nth-child(2){height:16px;animation-delay:.2s}.musb i:nth-child(3){height:11px;animation-delay:.4s}.musb i:nth-child(4){height:14px;animation-delay:.1s}
+@keyframes mbar{50%{transform:scaleY(.4)}}
+@media (prefers-reduced-motion:reduce){.musb i{animation:none}}
+
+.musm{position:fixed;left:10px;bottom:calc(130px + env(safe-area-inset-bottom));z-index:61;width:min(300px,calc(100vw - 20px));padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(0,0,0,.6);display:grid;gap:6px;animation:hin .25s both}
+.musm b{font-size:15px}.musm p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.musm button{display:flex;flex-direction:column;align-items:flex-start;padding:9px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:700;font-size:14px;text-align:start}
+.musm button small{font-weight:500;font-size:11.5px;color:var(--mut)}
+.musm button[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset}
+.musm .sp{background:#1db954;border-color:#1db954;color:#fff}.musm .sp small{color:rgba(255,255,255,.9)}
