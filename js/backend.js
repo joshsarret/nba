@@ -4,8 +4,8 @@
 // Ces deux valeurs peuvent être publiques : la sécurité est assurée par les règles (RLS) de la base.
 // NE JAMAIS mettre ici la clé « secret » ou « service_role ».
 const SUPABASE = {
-  url: '',
-  key: ''
+  url: 'https://cyvytmlkjcpmchguirvf.supabase.co',
+  key: 'sb_publishable_pleNaPf6Lhk9Rnoaq0FpAQ_h5aPLLJN'
 };
 
 (function(){
