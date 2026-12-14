@@ -208,7 +208,7 @@
     const turnover=(t,txt)=>{// ballon à l'équipe t, remis en jeu depuis sa ligne de fond
       if(txt)say(txt,t==='a'?'ok':'ko');const L=onc(t);const h=L[0];if(!h)return;const back=att(t==='a'?'b':'a');h.x=back.x+sgn(t)*25;h.y=170+rnd(-30,30);giveBall(h);sc=24;if(t==='b'&&ctrl.team==='a'){}else if(t==='b')ctrl=nearest(onc('a'),h)};
     // Faute : pénalité 30 s (grosse faute : 2 min) ; si l'équipe est déjà réduite, lancer franc direct
-    const foul=(p,why)=>{whistle();vib([40,30,40]);const big=Math.random()<.25;const team=p.team,other=team==='a'?'b':'a';
+    const foul=(p,why)=>{if(p.team==='a'&&refGrace>0&&!/technique/.test(why)){refGrace=0;say('🤝 L’arbitre te laisse une chance cette fois-ci !','ok');return}whistle();vib([40,30,40]);const big=Math.random()<.25;const team=p.team,other=team==='a'?'b':'a';
       if(onc(team).length<=(ot?2:3)){if(other==='a')sa++;else sb++;say(`🟥 Encore une faute de ${team==='a'?nick:oppName} : lancer franc direct, +1 pour ${other==='a'?nick:oppName} !`,other==='a'?'ok':'ko');turnover(other);return}
       p.pen=big?120:30;p.big=big;if(team==='a')fa++;else fb++;
       say(`${big?'🟥 GROSSE FAUTE':'🟨 FAUTE'} ${why} ${sn(p.n)} sort ${big?'2 minutes':'30 secondes'} !`,team==='a'?'ko':'ok');
@@ -216,7 +216,7 @@
       if(ctrl===p)ctrl=onc('a')[0]||ctrl;turnover(other)};
     // Tir : probabilité selon la distance, la note et les vrais points du joueur, le défenseur le plus proche et la qualité du tir
     const shotProb=(p,q)=>{const h=att(p.team),d=Math.hypot(p.x-h.x,p.y-h.y),three=d>R3,def=nearest(onc(p.team==='a'?'b':'a'),p),dd=def?dist(def,p):99;
-      let pr=d<45?.62:d<95?.48:three?.36:.42;pr+=(p.o-75)*.006+((p.p||10)-12)*.005-(p.team==='a'?(oppO-75)*.003:(me.o-75)*.003);if(dd<22)pr-=.2;else if(dd<45)pr-=.09;if(d>R3+90)pr-=.2;pr+=q||0;return{pr:clamp(pr,.03,.92),three}};
+      let pr=d<45?.62:d<95?.48:three?.36:.42;pr+=(p.o-75)*.006+((p.p||10)-12)*.005-(p.team==='a'?(oppO-75)*.003:(me.o-75)*.003);if(p.team==='a'&&boost>0)pr+=.06;if(p.team==='b'&&defBoost>0)pr-=.07;if(dd<22)pr-=.2;else if(dd<45)pr-=.09;if(d>R3+90)pr-=.2;pr+=q||0;return{pr:clamp(pr,.03,.92),three}};
     const release=(p,q)=>{if(ball.o!==p)return;const h=att(p.team);
       if(Math.hypot(p.x-h.x,p.y-h.y)<40){ball.o=null;ball.st='shot';ball.sx=p.x;ball.sy=p.y;ball.ex=h.x;ball.ey=h.y;ball.t=0;ball.dur=.28;ball.make=Math.random()<clamp(.8+(p.o-75)*.008-(nearest(onc(p.team==='a'?'b':'a'),p)&&dist(nearest(onc(p.team==='a'?'b':'a'),p),p)<16?.2:0),.4,.95);ball.pts=2;ball.shooter=p;ball.blockable=.15;ball.dunk=true;return}
       ball.dunk=false;const {pr,three}=shotProb(p,q);ball.o=null;ball.st='shot';ball.sx=p.x;ball.sy=p.y;ball.ex=h.x;ball.ey=h.y;ball.t=0;ball.dur=.55+Math.hypot(p.x-h.x,p.y-h.y)/700;ball.make=Math.random()<pr;ball.pts=three?3:2;ball.shooter=p;ball.blockable=.3;
@@ -242,17 +242,50 @@
     $('lvb2').onclick=passBtn;$('lvb3').onclick=switchBtn;
     const b5=$('lvb5');b5.onpointerdown=e=>{e.preventDefault();sprint=true};b5.onpointerup=b5.onpointerleave=b5.onpointercancel=()=>{sprint=false};
     $('lvb6').onclick=async()=>{const lv=S.querySelector('.lv');try{if(document.fullscreenElement){await document.exitFullscreen()}else{await lv.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){lv.classList.toggle('fs')}};
-    document.addEventListener('fullscreenchange',()=>{const lv=S.querySelector('.lv');if(lv)lv.classList.toggle('fs',!!document.fullscreenElement)});$('lvb4').onclick=()=>{talkOpen=!talkOpen;drawTalk()};
+    document.addEventListener('fullscreenchange',()=>{const lv=S.querySelector('.lv');if(lv)lv.classList.toggle('fs',!!document.fullscreenElement)});$('lvb4').onclick=()=>{talkOpen=!talkOpen;talkCat=null;drawTalk();if(talkOpen)setTimeout(()=>{const t=$('lvtalk');if(t)t.scrollIntoView({block:'nearest',behavior:'smooth'})},50)};
     const jz=$('lvj'),jk=$('lvk');const jmove=e=>{const r=jz.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),R=r.width/2;const f=Math.min(1,m/R);joy.x=m?dx/m*f:0;joy.y=m?dy/m*f:0;jk.style.transform=`translate(${joy.x*R*.6}px,${joy.y*R*.6}px)`};
     jz.onpointerdown=e=>{joy.on=true;jz.setPointerCapture(e.pointerId);jmove(e)};jz.onpointermove=e=>{if(joy.on)jmove(e)};jz.onpointerup=jz.onpointercancel=()=>{joy.on=false;joy.x=joy.y=0;jk.style.transform=''};
     let gpPrev={};
     // Parler aux joueurs (arbitres très sévères : chambrer ou râler peut coûter une faute technique)
-    function drawTalk(){const t=$('lvtalk');if(!t)return;if(!talkOpen){t.innerHTML='';return}
-      t.innerHTML=`<div class="lact" style="padding-top:6px"><button data-t="go">📣<b>Encourager</b><small>Tirs un peu plus faciles</small></button><button data-t="ch">😏<b>Chambrer</b><small>Ou faute technique</small></button><button data-t="ref">🙄<b>Râler contre l’arbitre</b><small>Très risqué</small></button></div>`;
-      t.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t,sp=pick(onc('a'));talkOpen=false;drawTalk();if(!sp)return;
-        if(k==='go'){boost=6;say(`📣 ${sn(sp.n)} : « ${pick(['Allez, on lâche rien !','On défend ensemble !','C’est notre match !'])} »`,'ok')}
-        else if(k==='ch'){if(Math.random()<.45)foul(sp,'technique !');else{boost=4;say(`😏 ${sn(sp.n)} : « ${pick(['Tu ne m’arrêteras pas !','Regarde bien, je vais marquer.','Va falloir courir plus vite !'])} »`,'ok')}}
-        else{if(Math.random()<.8)foul(sp,'technique pour contestation !');else say(`🙄 ${sn(sp.n)} râle… dernier avertissement de l’arbitre !`)}})}
+    // Parler : tu choisis exactement ce que dit ton joueur. Chaque phrase a son risque (arbitres très sévères).
+    const TALK={
+      ref:{t:'🙄 À l’arbitre',L:[
+        ['Respect, monsieur l’arbitre 👍',0,'grace'],
+        ['Vous pouvez revoir l’action, s’il vous plaît ?',.25],
+        ['Il me tient le maillot depuis le début !',.35,'opp'],
+        ['Monsieur l’arbitre, il y avait faute !',.45],
+        ['C’est pas possible, ça !',.6],
+        ['Ouvrez les yeux, arbitre !',.85]]},
+      ch:{t:'😏 À l’adversaire',L:[
+        ['Bien joué, mais le prochain est pour moi.',0,'small'],
+        ['Tu ne m’arrêteras pas ce soir !',.3,'boost'],
+        ['Regarde bien, je vais marquer.',.35,'boost'],
+        ['C’est tout ce que tu as ?',.45,'boost'],
+        ['Va falloir courir plus vite !',.5,'boost']]},
+      go:{t:'📣 À ton équipe',L:[
+        ['Allez, on lâche rien !',0,'boost'],
+        ['On défend ensemble !',0,'def'],
+        ['Donnez-moi le ballon !',0,'call'],
+        ['Celui-là, on le met !',0,'boost']]}};
+    let talkCat=null,refGrace=0,defBoost=0;
+    function drawTalk(){const t=$('lvtalk');if(!t)return;if(!talkOpen){t.innerHTML='';talkCat=null;return}
+      if(!talkCat){t.innerHTML=`<div class="lvtk"><b>💬 À qui tu parles ?</b><div class="lact" style="padding:6px 0 0">${Object.entries(TALK).map(([k,v])=>`<button data-tc="${k}">${v.t.split(' ')[0]}<b>${v.t.slice(v.t.indexOf(' ')+1)}</b></button>`).join('')}</div></div>`;
+        t.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{talkCat=b.dataset.tc;drawTalk()});return}
+      const C2=TALK[talkCat];
+      t.innerHTML=`<div class="lvtk"><b>${C2.t} : choisis ta phrase</b>${C2.L.map((x,i)=>`<button class="lvph" data-ph="${i}"><span>« ${esc(x[0])} »</span><small class="${x[1]>=.6?'hi':x[1]>=.3?'mid':'lo'}">${x[1]?'Risque de faute technique : '+Math.round(x[1]*100)+' %':'Sans risque'}</small></button>`).join('')}<button class="chip" id="lvtkb" style="justify-self:start">‹ Retour</button></div>`;
+      $('lvtkb').onclick=()=>{talkCat=null;drawTalk()};
+      t.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{const x=C2.L[+b.dataset.ph],cat=talkCat,sp=ball.o&&ball.o.team==='a'?ball.o:ctrl;talkOpen=false;drawTalk();if(!sp)return;
+        say(`💬 ${sn(sp.n)} : « ${x[0]} »`);
+        setTimeout(()=>{if(over)return;
+          if(Math.random()<x[1]){foul(sp,cat==='ref'?'technique pour contestation :':'technique pour provocation :');return}
+          const fx=x[2];
+          if(fx==='grace'){refGrace=1;say('🤝 L’arbitre apprécie : il te laissera une chance à la prochaine faute.','ok')}
+          else if(fx==='opp'){if(Math.random()<.35){const d=nearest(onc('b'),sp);if(d){say('👀 L’arbitre a vu : il surveille l’adversaire…');setTimeout(()=>{if(!over&&!d.pen)foul(d,'pour avoir tenu le maillot :')},900)}}else say('🤷 L’arbitre n’a rien vu.')}
+          else if(fx==='boost'){boost=6;say(cat==='ch'?'😬 L’adversaire est déstabilisé !':'🔥 Ton équipe est motivée !','ok')}
+          else if(fx==='def'){defBoost=8;say('🧱 Ton équipe serre la défense !','ok')}
+          else if(fx==='call'){const L=onc('a').filter(p=>p!==sp&&ball.o===p);if(L.length&&ball.o&&ball.o.team==='a'){pass(ball.o,sp);say(`🤝 Passe pour ${sn(sp.n)} !`)}else say('👍 Ton équipe a compris.')}
+          else if(fx==='small'){boost=3;say('😄 Joli fair-play !','ok')}
+          else if(cat==='ref')say('🙄 L’arbitre fait semblant de ne pas entendre…')},700)})}
     let boost=0,shake=0;
     // ----- IA et physique -----
     const SPD=95;
@@ -262,7 +295,7 @@
       // pénalités
       ALLP.forEach(p=>{if(p.pen>0){p.pen-=dt;if(p.pen<=0){p.pen=0;say(`🔁 ${sn(p.n)} revient sur le terrain.`);const s=spot(p);p.x=s.x;p.y=CY1-5}}});
       if(ctrl.pen||ctrl.out)ctrl=onc('a')[0]||ctrl;
-      clock-=dt;sc-=ball.st==='held'||ball.st==='pass'?dt:0;if(boost>0)boost-=dt;
+      clock-=dt;sc-=ball.st==='held'||ball.st==='pass'?dt:0;if(boost>0)boost-=dt;if(defBoost>0)defBoost-=dt;
       if(sc<=0&&ball.o){whistle();turnover(poss==='a'?'b':'a','⏱️ Violation des 24 secondes !');}
       if(meter.on){meter.v+=meter.dir*dt*1.25;if(meter.v>1){meter.v=1;meter.dir=-1}if(meter.v<0){meter.v=0;meter.dir=1}$('lvmf').style.width=meter.v*100+'%'}
       // manette

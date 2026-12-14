@@ -83,6 +83,7 @@
       <button class="chip" id="sinst" style="justify-self:start">${window.CSINST&&CSINST.standalone()?'✅ Déjà installée sur cet appareil':'Ajouter à l’écran d’accueil'}</button>
       <div class="lbl">📳 Vibrations</div>
       <label class="adr"><span>Vibrer pendant les jeux</span><input type="checkbox" id="svib" ${SET.vib?'checked':''} style="width:24px;min-height:24px"></label>
+      <p class="note" style="padding:0;text-align:center">Version de l’appli : <b>${window.CSVER||'?'}</b></p>
       </div>`;
     $('spl').textContent=P.map(p=>pn(p.id)).join(', ')||'Appuie sur un bouton de la manette pour qu’elle apparaisse.';
     $('shx').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}closeTeam()};

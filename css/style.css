@@ -628,3 +628,8 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .lv.fs{position:fixed;inset:0;z-index:70}
 @media (orientation:landscape){.lv:fullscreen .lvctl{position:absolute;left:0;right:0;bottom:8px;padding:0 14px;justify-content:space-between;pointer-events:none}
 .lv:fullscreen .lvctl>*{pointer-events:auto}.lv:fullscreen .lvbtn{flex:0 0 300px;opacity:.92}.lv:fullscreen canvas{height:100vh;margin:0 auto}}
+
+.lvtk{margin:8px 12px 0;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px}
+.lvtk>b{font-size:14px}
+.lvph{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-align:start;font-weight:700;font-size:14px}
+.lvph small{font-size:11.5px;font-weight:700}.lvph small.lo{color:#16a34a}.lvph small.mid{color:#d97706}.lvph small.hi{color:#dc2626}
