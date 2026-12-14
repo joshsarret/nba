@@ -543,7 +543,7 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 @keyframes shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 
 /* Gros bouton « JOUER UN MATCH » et recherche d'adversaire */
-.qmbtn{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:12px 16px 4px;padding:16px 16px;border-radius:22px;color:#fff;text-align:start;background:linear-gradient(120deg,#16a34a,#0ea5e9 45%,#7c3aed 75%,#f97316);background-size:220% 220%;animation:qmgrad 5s ease infinite;box-shadow:0 14px 30px -14px rgba(124,58,237,.9),inset 0 -3px 0 rgba(0,0,0,.18)}
+.qmbtn{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:12px 16px 16px;padding:16px 16px;border-radius:22px;color:#fff;position:relative;z-index:1;text-align:start;background:linear-gradient(120deg,#16a34a,#0ea5e9 45%,#7c3aed 75%,#f97316);background-size:220% 220%;animation:qmgrad 5s ease infinite;box-shadow:0 14px 30px -14px rgba(124,58,237,.9),inset 0 -3px 0 rgba(0,0,0,.18)}
 .list .qmbtn{width:100%;margin:0 0 4px}
 .qmbtn .qi{font-size:38px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
 .qmbtn .qx{flex:1;display:flex;flex-direction:column}
