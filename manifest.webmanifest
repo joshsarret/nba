@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "NBA Courtside",
+  "short_name": "Courtside",
+  "description": "Résultats, classements, stats NBA et Europe, jeux, pronos et Dream Team.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f1ec",
+  "theme_color": "#f26b1d",
+  "categories": ["sports", "games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Matchs", "url": "./#matchs", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Classement", "url": "./#classement", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Europe", "url": "./#paris", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
