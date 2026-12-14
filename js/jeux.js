@@ -78,12 +78,12 @@
     const crowd=Array.from({length:70},(_,i)=>`<circle cx="${(i*5.9+((i*37)%7))%400}" cy="${6+((i*13)%3)*7}" r="3.2" fill="${['#2b2b38','#3b3346','#4a3b3b','#293a4a'][i%4]}"/>`).join('');
     const nm=String(who||'').split(' ').slice(-1)[0].toUpperCase();
     const h=Math.abs([...String(who||'x')].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
-    return `<svg class="ftcourt" viewBox="0 0 400 250" role="img" aria-label="Terrain : ${esc(who)} au lancer franc">
+    return `<div class="ftcw" id="ftcourtw"><svg class="ftcourt" viewBox="0 0 400 250" role="img" aria-label="Terrain : ${esc(who)} au lancer franc">
       <defs><linearGradient id="ftw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3b67e"/><stop offset="1" stop-color="#c98f52"/></linearGradient>
         <pattern id="ftp" width="400" height="9" patternUnits="userSpaceOnUse"><rect width="400" height="9" fill="url(#ftw)"/><path d="M0 8.5H400" stroke="rgba(120,70,30,.18)"/></pattern>
         <radialGradient id="ftbg" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
       <rect width="400" height="250" fill="url(#ftp)"/>
-      <rect width="400" height="26" fill="#1c1a24"/>${crowd}<rect y="26" width="400" height="4" fill="${col}"/>
+      <rect width="400" height="26" fill="#1c1a24"/><g id="ftcrowd">${crowd}</g><rect y="26" width="400" height="4" fill="${col}"/>
       <path d="M0 236 H400" stroke="#fff" stroke-width="2" opacity=".8"/><path d="M22 30 V250" stroke="#fff" stroke-width="2.5" opacity=".9"/>
       <polygon points="22,112 246,120 246,206 22,218" fill="${col}" opacity=".92" stroke="#fff" stroke-width="2.5"/>
       <path d="M246 120 A34 43 0 0 1 246 206" fill="none" stroke="#fff" stroke-width="2.5"/>
@@ -95,43 +95,91 @@
       ${fig(44,246,'#d1d5db','',{ref:1,s:.82,sk:sk[3],shoe:'#111'})}
       ${fig(112,118,opp,7,{s:.88,sk:sk[0]})}${fig(152,119,col,31,{s:.88,sk:sk[2]})}${fig(198,121,opp,22,{s:.88,sk:sk[1]})}
       ${fig(122,232,opp,50,{s:1.02,crouch:1,sk:sk[2]})}${fig(176,230,col,25,{s:1.02,crouch:1,sk:sk[0]})}
-      ${fig(292,176,col,h%56,{s:.97+(h%6)*.03,arms:'up',sk:sk[h%4],hair:(h>>3)%4,band:(h>>5)%2?'#fff':col,shoe:['#f1f5f9','#111827','#ef4444','#facc15',col][(h>>7)%5],sleeve:(h>>9)%3===0?((h>>11)%2?'#111827':'#fff'):''})}
+      <g id="ftsh">${fig(292,176,col,h%56,{s:.97+(h%6)*.03,arms:'up',sk:sk[h%4],hair:(h>>3)%4,band:(h>>5)%2?'#fff':col,shoe:['#f1f5f9','#111827','#ef4444','#facc15',col][(h>>7)%5],sleeve:(h>>9)%3===0?((h>>11)%2?'#111827':'#fff'):''})}</g>
       <text x="292" y="194" text-anchor="middle" font-size="11" font-weight="800" font-family="Barlow Condensed,system-ui,sans-serif" fill="#1a0d04" opacity=".75">${esc(nm)}</text>
       <g id="ftball" transform="translate(283,74)"><circle r="6.5" fill="${ballCol()}" stroke="#3b1d07" stroke-width="1"/><path d="M-6.5 0H6.5M0 -6.5V6.5M-4.5 -4.6Q0 0 -4.5 4.6M4.5 -4.6Q0 0 4.5 4.6" stroke="#3b1d07" stroke-width=".8" fill="none"/><circle r="6.5" fill="url(#ftbg)"/></g>
       <g id="ftnet"><path d="M47 86 L52 106 L72 106 L77 86 M52 86 L56 106 M62 86 V106 M72 86 L68 106 M49 94 H75 M51 101 H73" stroke="#f8fafc" stroke-width="1.1" fill="none" opacity=".95"/></g>
       <ellipse cx="62" cy="86" rx="15" ry="4.5" fill="none" stroke="#f76707" stroke-width="2.6" stroke-dasharray="25 100"/>
       <text id="ftmsg" x="200" y="70" text-anchor="middle" font-size="30" font-weight="800" font-family="Barlow Condensed,system-ui,sans-serif" fill="#fff" stroke="#1a0d04" stroke-width="1.2" opacity="0"></text>
-    </svg>`}
+    </svg></div>`}
   // Animation du tir : la balle part des mains du tireur, entre dans le panier (filet qui bouge) ou rebondit sur le cercle
-  function throwBall(ok){const b=$('ftball'),net=$('ftnet'),msg=$('ftmsg');if(!b)return;
+  function throwBall(ok,o={}){const b=$('ftball'),net=$('ftnet'),msg=$('ftmsg'),svg=b&&b.ownerSVGElement;if(!b)return;
+    const sh=$('ftsh');if(sh){sh.classList.remove('jump');void sh.getBBox();sh.classList.add('jump')}let fr=0;
+    const trail=(x,y)=>{if(!o.fire||!svg||fr++%2)return;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',5);c.setAttribute('class','fttrail');svg.insertBefore(c,b);setTimeout(()=>c.remove(),450)};
     const P0=[283,74],C=[172,-34],E=ok?[62,84]:[71,82],T=820,t0=performance.now();
     const put=(x,y,r)=>b.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${r.toFixed(0)})`);
     const show=(t,c)=>{msg.textContent=t;msg.setAttribute('fill',c);msg.style.transition='none';msg.setAttribute('opacity',1);msg.style.transform='scale(1)'};
-    const fly=n=>{if(!$('ftball'))return;const t=Math.min(1,(n-t0)/T),u=1-t;put(u*u*P0[0]+2*u*t*C[0]+t*t*E[0],u*u*P0[1]+2*u*t*C[1]+t*t*E[1],-t*600);if(t<1)return requestAnimationFrame(fly);
+    const fly=n=>{if(!$('ftball'))return;const t=Math.min(1,(n-t0)/T),u=1-t,x=u*u*P0[0]+2*u*t*C[0]+t*t*E[0],y=u*u*P0[1]+2*u*t*C[1]+t*t*E[1];put(x,y,-t*600);trail(x,y);if(t<1)return requestAnimationFrame(fly);
       const t1=performance.now();
-      if(ok){show('PANIER !','#fff');const drop=m=>{if(!$('ftball'))return;const k=Math.min(1,(m-t1)/260);put(62,84+k*32,-600-k*90);net.style.transform=`scaleY(${1+Math.sin(k*Math.PI)*.28})`;if(k<1)requestAnimationFrame(drop);else{net.style.transform='';b.style.opacity=0}};requestAnimationFrame(drop)}
-      else{show('RATÉ','#fecaca');const bo=m=>{if(!$('ftball'))return;const k=Math.min(1,(m-t1)/480),u2=1-k;put(u2*u2*71+2*u2*k*118+k*k*150,u2*u2*82+2*u2*k*30+k*k*150,-600+k*300);if(k<1)requestAnimationFrame(bo);else b.style.opacity=0};requestAnimationFrame(bo)}};
+      const cr=$('ftcrowd');if(cr){cr.classList.remove('cheer','sad');void cr.getBBox();cr.classList.add(ok?'cheer':'sad')}
+      if(ok){SFX.swish();if(o.perfect)SFX.perfect();SFX.crowd(o.fire?.2:.12);show(o.perfect?'PARFAIT !':'PANIER !',o.perfect?'#fde047':'#fff');const drop=m=>{if(!$('ftball'))return;const k=Math.min(1,(m-t1)/260);put(62,84+k*32,-600-k*90);net.style.transform=`scaleY(${1+Math.sin(k*Math.PI)*.28})`;if(k<1)requestAnimationFrame(drop);else{net.style.transform='';b.style.opacity=0}};requestAnimationFrame(drop)}
+      else{SFX.clank();show('RATÉ','#fecaca');const bo=m=>{if(!$('ftball'))return;const k=Math.min(1,(m-t1)/480),u2=1-k;put(u2*u2*71+2*u2*k*118+k*k*150,u2*u2*82+2*u2*k*30+k*k*150,-600+k*300);if(k<1)requestAnimationFrame(bo);else b.style.opacity=0};requestAnimationFrame(bo)}};
     b.style.opacity=1;requestAnimationFrame(fly)}
   function resetBall(){const b=$('ftball'),msg=$('ftmsg');if(b){b.setAttribute('transform','translate(283,74)');b.style.opacity=1}if(msg)msg.setAttribute('opacity',0)}
   function ft(team,pl){if(!team)return picker('🎯 Ton équipe',t=>ft(t),home);
     const P=team.p.filter(r=>r[1]>=1).slice(0,10);
     if(pl===undefined&&P.length)return shell('🎯 Choisis ton tireur',esc(team.n),`<div class="pk"><div class="pkl">${P.map((r,i)=>`<button data-i="${i}">${B(team)}${esc(r[0])}<small>${String(r[2]).replace('.',',')} pts</small></button>`).join('')}<button data-i="-1">${B(team)}Un joueur de l’équipe</button></div></div>`,true),S.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ft(team,+b.dataset.i>=0?P[+b.dataset.i][0]:null));
     const who=pl||'Ton joueur',key='cs-ft',best=store(key)||{};
-    let shot=0,made=0,res=[],zone=.24+(window.CSW?CSW.ballBonus():0),pos=0,dir=1,speed=.9,lock=false,last=performance.now(),zs=.5-zone/2;
-    shell('🎯 Lancers francs',`${esc(who)} · ${esc(team.n)}`,`<div class="big" id="fsc">0 / 10</div><div class="shots" id="fsh">${'<i></i>'.repeat(10)}</div>
+    let shot=0,made=0,pts=0,streak=0,bestStreak=0,perfects=0,zone=.24+(window.CSW?CSW.ballBonus():0),pos=0,dir=1,speed=.9,lock=false,last=performance.now(),zs=.5-zone/2;
+    const prev=best[team.id];let earned=0;
+    // Points gagnés pour acheter des joueurs : 5 par panier, 8 si PARFAIT, bonus en fin de partie ; plafond de 150 par jour
+    const CAP=150,today=new Date().toISOString().slice(0,10);
+    const bank=n=>{const d=best.__day&&best.__day.d===today?best.__day:{d:today,n:0};const g=Math.max(0,Math.min(n,CAP-d.n));if(!g)return 0;d.n+=g;best.__day=d;store(key,best);earned+=g;if(window.CSW&&CSW.earn)CSW.earn(g);return g};
+    shell('🎯 Lancers francs',`${esc(who)} · ${esc(team.n)}`,`<div class="fthud"><div><small>Points</small><b id="fpts">0</b></div><div class="ftmid"><div class="shots" id="fsh">${'<i></i>'.repeat(10)}</div><span id="fstreak" class="ftstreak"></span></div><div><small>Record</small><b id="fbest">${prev!=null?prev+'/10':'–'}</b></div><button class="ftsnd" id="fsnd" type="button" aria-label="Son">${SFX.on()?'🔊':'🔇'}</button></div>
       ${court(team,who)}
-      <div class="ftz" id="fz"><div class="gz" id="fg"></div><div class="cur" id="fc"></div></div><button class="jgo" id="fgo">Tirer !</button>
-      <p class="jnote">Appuie quand le curseur est dans la zone verte (ou touche la barre, ou la barre d’espace). La zone rétrécit à chaque panier.<br>Record ${esc(team.n)} : <b id="fbest">${best[team.id]!=null?best[team.id]+' / 10':'aucun'}</b></p>`,true);
+      <div class="ftz" id="fz"><div class="gz" id="fg"></div><div class="cur" id="fc"></div></div><button class="jgo ftgo" id="fgo">Tirer !</button>
+      <p class="jnote">Tire quand le ballon est dans la zone verte. <b>Au centre = PARFAIT</b>. <b>3 paniers de suite = 🔥 EN FEU</b> : score ×2.<br>💰 Chaque panier te rapporte <b>5 pts</b> (8 si PARFAIT) pour acheter des joueurs dans les packs de la Dream Team.</p>`,true);
     const fg=$('fg'),fc=$('fc');const setZ=()=>{zs=rnd(.08,.92-zone);fg.style.left=zs*100+'%';fg.style.width=zone*100+'%'};setZ();
+    $('fsnd').onclick=e=>{e.stopPropagation();SFX.toggle();$('fsnd').textContent=SFX.on()?'🔊':'🔇'};
     const loop=n=>{if($('sheet').hidden){stop();return}const dt=Math.min(.05,(n-last)/1000);last=n;if(!lock){pos+=dir*speed*dt;if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}fc.style.left=pos*100+'%'}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
-    const shoot=()=>{if(lock||shot>=10)return;lock=true;const ok=pos>=zs&&pos<=zs+zone;res.push(ok);if(ok){made++;zone=Math.max(.07,zone-.025);speed+=.12}
-      const i=$('fsh').children[shot];i.className=ok?'y':'n';i.textContent=ok?'✓':'✗';shot++;$('fsc').textContent=made+' / '+shot;try{navigator.vibrate&&navigator.vibrate(ok?12:[30,30,30])}catch(e){}
-      fg.style.background=ok?'':'#c53030';throwBall(ok);
-      later(()=>{fg.style.background='';if(shot<10)resetBall();if(shot>=10){const rec=best[team.id]==null||made>best[team.id];if(rec){best[team.id]=made;store(key,best)}
-        $('fsc').innerHTML=`${made} / 10 ${rec?'<span class="win" style="display:inline-block">🏆 Record !</span>':''}`;$('fbest').textContent=best[team.id]+' / 10';$('fgo').textContent='Rejouer';$('fgo').onclick=()=>ft(team,pl);return}
-        setZ();lock=false},1350)};
+    const pop=(t,cls)=>{const c=$('ftcourtw');if(!c)return;const d=document.createElement('div');d.className='ftpop '+(cls||'');d.textContent=t;c.append(d);setTimeout(()=>d.remove(),1100)};
+    const shoot=()=>{if(lock||shot>=10)return;lock=true;const ok=pos>=zs&&pos<=zs+zone,perfect=ok&&Math.abs(pos-(zs+zone/2))<=zone*.17;
+      if(ok){made++;streak++;bestStreak=Math.max(bestStreak,streak);if(perfect)perfects++;const fire=streak>=3,gain=(perfect?15:10)*(fire?2:1);pts+=gain;zone=Math.max(.07,zone-.025);speed+=.12;
+        const coins=bank(perfect?8:5);
+        later(()=>{pop('+'+gain,perfect?'gold':'');if(streak===3)pop('🔥 EN FEU !','fire');if(coins)pop('+'+coins+' 💰','coin')},760)}
+      else{streak=0}
+      const i=$('fsh').children[shot];i.className=ok?(perfect?'y p':'y'):'n';i.textContent=ok?(perfect?'★':'✓'):'✗';shot++;
+      try{navigator.vibrate&&navigator.vibrate(ok?(perfect?[12,40,12]:12):[30,30,30])}catch(e){}
+      fg.style.background=ok?'':'#c53030';SFX.shoot();throwBall(ok,{fire:streak>=3,perfect});
+      later(()=>{$('fpts').textContent=pts;$('fpts').classList.remove('bump');void $('fpts').offsetWidth;$('fpts').classList.add('bump');
+        const st=$('fstreak');st.textContent=streak>=3?`🔥 ×2 · ${streak} de suite`:streak>=2?`${streak} de suite`:'';st.className='ftstreak'+(streak>=3?' on':'');
+        const w=$('ftcourtw');if(w)w.classList.toggle('fire',streak>=3)},800);
+      later(()=>{fg.style.background='';if(shot<10){resetBall();setZ();lock=false;return}finish()},1350)};
+    function finish(){const rec=prev==null||made>prev;if(rec){best[team.id]=made}
+      store(key,best);const bonus=bank((made===10?20:0)+(rec&&prev!=null?10:0));const full=(best.__day&&best.__day.d===today?best.__day.n:0)>=CAP;
+      const stars=made>=9?3:made>=7?2:made>=5?1:0;
+      const msg=made===10?'Sans faute ! Incroyable 🤯':stars===3?'Énorme série !':stars===2?'Très solide !':stars===1?'Pas mal, tu peux faire mieux !':'Ça arrive aux meilleurs… rejoue !';
+      $('fz').style.display='none';$('fgo').remove();
+      const w=$('ftcourtw');w.classList.remove('fire');
+      w.insertAdjacentHTML('afterend',`<div class="ftend"><div class="ftstars">${[1,2,3].map(k=>`<span class="${k<=stars?'on':''}" style="animation-delay:${k*.18}s">★</span>`).join('')}</div>
+        <h3>${msg}</h3>${rec?`<div class="win" style="display:inline-block;margin:4px 0">🏆 Nouveau record avec ${esc(team.n)} !</div>`:''}
+        <div class="ftsum"><div><b>${made}/10</b><small>paniers</small></div><div><b>${pts}</b><small>points</small></div><div><b>${perfects}</b><small>parfaits</small></div><div><b>${bestStreak}</b><small>meilleure série</small></div></div>
+        <div class="ftcoin">💰 <b>+${earned} pts</b> gagnés${bonus?` (dont ${bonus} de bonus)`:''} · tu as <b>${window.CSW?CSW.bal():0} pts</b>${full?'<br><small>Cagnotte du jour pleine (150 pts) : reviens demain pour en gagner plus !</small>':''}</div>
+        <button class="jgo" id="fagain">🔁 Rejouer</button><button class="jgo ftbuy" id="fbuy">🎁 Acheter des joueurs (packs)</button><div class="ftalt"><button class="chip" id="fplayer">Autre joueur</button><button class="chip" id="fteam">Autre équipe</button></div></div>`);
+      $('fagain').onclick=()=>ft(team,pl);$('fbuy').onclick=()=>{stop();if(window.DT){DT.open();setTimeout(()=>{const b=document.querySelector('#shb [data-v="packs"]');if(b)b.click()},60)}};$('fplayer').onclick=()=>ft(team);$('fteam').onclick=()=>ft();
+      $('fbest').textContent=best[team.id]+'/10';
+      if(stars>=2||rec){SFX.cheer();confetti()}else SFX.end();
+      try{navigator.vibrate&&navigator.vibrate(stars>=2?[20,60,20,60,40]:30)}catch(e){}}
     $('fgo').onclick=shoot;$('fz').onclick=shoot;
     S.onkeydown=e=>{if(e.key===' '&&$('fgo')&&$('fgo').textContent==='Tirer !'){e.preventDefault();shoot()}}}
+  // Confettis de fin de partie
+  function confetti(){const c=$('ftcourtw');if(!c)return;const cols=['#f26b1d','#facc15','#22c55e','#3b82f6','#ec4899','#fff'];
+    for(let k=0;k<40;k++){const d=document.createElement('i');d.className='ftconf';d.style.left=Math.random()*100+'%';d.style.background=cols[k%cols.length];d.style.animationDelay=Math.random()*.4+'s';d.style.setProperty('--dx',(Math.random()*120-60)+'px');d.style.setProperty('--r',(Math.random()*720-360)+'deg');c.append(d);setTimeout(()=>d.remove(),2200)}}
+  // Petits sons de match (générés par le navigateur, aucun fichier) : tir, filet, cercle, public. Coupables avec 🔊.
+  const SFX=(()=>{let ac=null;const K='cs-sfx';
+    const on=()=>{try{return localStorage.getItem(K)!=='0'}catch(e){return true}};
+    const ctx=()=>{if(!on())return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}};
+    const noise=(a,dur,f,q,vol,att=.01)=>{const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+      const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl).connect(g).connect(a.destination);s.start()};
+    const tone=(a,f,dur,vol,type='sine',when=0)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur)};
+    return{on,toggle(){try{localStorage.setItem(K,on()?'0':'1')}catch(e){}},
+      shoot(){const a=ctx();if(a)noise(a,.12,900,1.2,.12)},
+      swish(){const a=ctx();if(a)noise(a,.35,3200,.8,.28,.02)},
+      clank(){const a=ctx();if(a){tone(a,520,.35,.18,'triangle');tone(a,1190,.25,.08,'square')}},
+      perfect(){const a=ctx();if(a){tone(a,880,.18,.12);tone(a,1320,.3,.1,'sine',.09)}},
+      crowd(vol){const a=ctx();if(a)noise(a,1.3,1100,.5,vol||.12,.25)},
+      cheer(){const a=ctx();if(a){noise(a,2.2,1000,.4,.2,.3);[523,659,784,1047].forEach((f,k)=>tone(a,f,.3,.08,'triangle',k*.12))}},
+      end(){const a=ctx();if(a){tone(a,440,.25,.08,'triangle');tone(a,330,.35,.08,'triangle',.2)}}}})();
   // 3. Qui fait mieux ?
   function quiz(team){const key='cs-quiz';let streak=0,best=store(key)||0;
     const players=()=>{const L=[];pool().forEach(t=>t.p.forEach(r=>{if(r[1]>=3)L.push({t,n:r[0],g:r[1],pts:r[2],reb:r[3],ast:r[4]})}));return L};
