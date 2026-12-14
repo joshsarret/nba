@@ -137,6 +137,8 @@
     const W=600,H=340,CX0=30,CX1=570,CY0=28,CY1=312,HOOP={a:{x:545,y:170},b:{x:55,y:170}},R3=136;
     const mk=(team,i,x,n,o,p,rb,as)=>({team,i,x,y:70+i*50,vx:0,vy:0,n,o,p:p||10,rb:rb||4,as:as||2,pen:0,out:false,big:false});
     const A=ALL.map((x,i)=>Object.assign(mk('a',i,200,x.n,x.o,x.p,x.rb,x.as),{id:x.id}));
+    // Banc : peut entrer en jeu avec REMPLACER (pas les blessés)
+    D.bench.map(P).filter(x=>x&&!hurt(x.id)).forEach((x,k)=>A.push(Object.assign(mk('a',5+k,40,x.n,x.o,x.p,x.rb,x.as),{id:x.id,bench:true,out:true})));
     const B=OPN.map((n,i)=>{const x=POOL.find(y=>y.n===n);return mk('b',i,400,n,x?x.o:oppO,x?x.p:10,x?x.rb:4,x?x.as:2)});
     const ALLP=[...A,...B],box={},reb={};A.forEach(p=>{box[p.id]=0;reb[p.id]=0});
     let sprint=false,stam=1,lastIx=0,lastIy=0,clock=180,ot=0,sc=24,sa=0,sb=0,fa=0,fb=0,over=false,paused=false,raf=0,lastT=0,msgT=0,msg='',msgC='',ctrl=A[0],poss='a',shoot=null,talkOpen=false,stopEnd=null;
@@ -146,10 +148,10 @@
     S.innerHTML=`<div class="shh dth" style="padding-bottom:10px"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">🎮 ${esc(nick)} – ${esc(oppName)}</h2><p>5 contre 5 · 3 minutes · prolongation en 3 contre 3 · arbitres très sévères</p></div>
       <div class="lv"><canvas id="lvc" width="${W}" height="${H}" aria-label="Terrain du match en direct"></canvas>
         <div class="lvctl"><div class="lvjoy" id="lvj"><i id="lvk"></i></div>
-          <div class="lvbtn"><button id="lvb1" type="button">🏀<b>TIRER</b><small>maintenir · relâcher</small></button><button id="lvb2" type="button">🤝<b>PASSE</b><small>au plus libre</small></button><button id="lvb5" type="button" class="sm">⚡<b>SPRINT</b></button><button id="lvb3" type="button" class="sm">🔁<b>CHANGER</b></button><button id="lvb4" type="button" class="sm">💬<b>PARLER</b></button><button id="lvb6" type="button" class="sm">⛶<b>PLEIN ÉCRAN</b></button></div></div>
+          <div class="lvbtn"><button id="lvb1" type="button">🏀<b>TIRER</b><small>maintenir · relâcher</small></button><button id="lvb2" type="button">🤝<b>PASSE</b><small>au plus libre</small></button><button id="lvb5" type="button" class="sm">⚡<b>SPRINT</b></button><button id="lvb3" type="button" class="sm">🔁<b>CHANGER</b></button><button id="lvb4" type="button" class="sm">💬<b>PARLER</b></button><button id="lvb7" type="button" class="sm">🔄<b>REMPLACER</b></button><button id="lvb6" type="button" class="sm">⛶<b>PLEIN ÉCRAN</b></button></div></div><div id="lvsub"></div>
         <div class="lvmeter" id="lvm" hidden><i id="lvmf"></i><span></span></div>
         <div id="lvtalk"></div>
-        <p class="jnote" style="padding:6px 16px">Déplace ton joueur (cercle jaune) avec le joystick, les flèches/ZQSD ou la manette. <b>SPRINT</b> (Maj, R2) pour accélérer : attention à l’énergie. Près du panier, TIRER = <b>DUNK</b>. La passe part dans la direction du joystick. <b>Attaque</b> : TIRER (maintiens puis relâche dans le vert) ou PASSE. <b>Défense</b> : TIRER = contrer, PASSE = intercepter, CHANGER = prendre le défenseur le plus proche du ballon. Clavier : espace = tirer/contrer, E = passe/intercepter, R = changer. Manette : A/Croix, X/Carré, B/Rond.</p>
+        <p class="jnote" style="padding:6px 16px"><b>CHANGER</b> = contrôler un autre joueur (en attaque aussi : TIRER ou PASSE pour appeler le ballon). <b>REMPLACER</b> = faire entrer un joueur du banc. Déplace ton joueur (cercle jaune) avec le joystick, les flèches/ZQSD ou la manette. <b>SPRINT</b> (Maj, R2) pour accélérer : attention à l’énergie. Près du panier, TIRER = <b>DUNK</b>. La passe part dans la direction du joystick. <b>Attaque</b> : TIRER (maintiens puis relâche dans le vert) ou PASSE. <b>Défense</b> : TIRER = contrer, PASSE = intercepter, CHANGER = prendre le défenseur le plus proche du ballon. Clavier : espace = tirer/contrer, E = passe/intercepter, R = changer. Manette : A/Croix, X/Carré, B/Rond.</p>
         <div id="lvlog" class="llog" style="padding:0 16px 10px"></div></div>`;
     const cv=$('lvc'),ctx=cv.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
     const logs=[];const say=(t,c)=>{msg=t;msgC=c||'';msgT=2.6;logs.unshift(t);const l=$('lvlog');if(l)l.innerHTML=logs.slice(0,8).map(x=>`<div class="mini" style="min-height:0;padding:5px 10px;font-size:13px">${esc(x)}</div>`).join('');try{if(window.CSC)CSC.speak(t)}catch(e){}};
@@ -199,8 +201,8 @@
     const spotOf=p=>{const L=ot?SPOT3:SPOT5,k=onc(p.team).indexOf(p),s=L[(k<0?0:k)%L.length],h=att(p.team);return{x:h.x+s[0]*sgn(p.team)*-1*-1,y:h.y+s[1]}};
     // spotOf : pour l'équipe A (attaque à droite) on place les joueurs à gauche du panier droit
     const spot=p=>{const L=ot?SPOT3:SPOT5,on=onc(p.team),k=Math.max(0,on.indexOf(p)),s=L[k%L.length],h=att(p.team),sg=sgn(p.team);return{x:h.x+s[0]*sg,y:h.y+s[1]}};
-    const setPeriod=()=>{// 3 contre 3 en prolongation : on garde les 3 meilleurs disponibles
-      ALLP.forEach(p=>p.out=false);if(ot){['a','b'].forEach(t=>{const L=(t==='a'?A:B).slice().sort((x,y)=>y.o-x.o);L.forEach((p,i)=>{if(i>=3)p.out=true})})}};
+    const setPeriod=()=>{// 3 contre 3 en prolongation : on garde les 3 meilleurs joueurs présents sur le terrain
+      ALLP.forEach(p=>p.out=!!p.bench);if(ot){['a','b'].forEach(t=>{const L=(t==='a'?A:B).filter(p=>!p.bench).sort((x,y)=>y.o-x.o);L.forEach((p,i)=>{if(i>=3)p.out=true})})}};
     const resetPos=startTeam=>{ALLP.forEach(p=>{const s=spot(p);p.x=s.x+(p.team===startTeam?-sgn(p.team)*160:-sgn(p.team)*60);p.y=s.y;p.vx=p.vy=0;if(p.team!==startTeam){p.x=300+sgn(startTeam)*-20+rnd(-20,20);}});
       const h=onc(startTeam)[0];giveBall(h);poss=startTeam;sc=24;if(startTeam==='a')ctrl=h;else ctrl=nearest(onc('a'),h)};
     const nearest=(L,q)=>L.slice().sort((a,b)=>dist(a,q)-dist(b,q))[0];
@@ -225,11 +227,15 @@
     const openMate=p=>{const L=onc(p.team).filter(x=>x!==p);if(!L.length)return null;const D2=onc(p.team==='a'?'b':'a');return L.map(x=>({x,s:Math.min(...D2.map(d=>dist(d,x)),200)-dist(x,att(p.team))*.25})).sort((a,b)=>b.s-a.s)[0].x};
     // ----- Commandes -----
     const meter={on:false,v:0,dir:1};
-    const shootDown=()=>{if(over||paused)return;if(ball.o===ctrl&&poss==='a'){meter.on=true;meter.v=0;meter.dir=1;$('lvm').hidden=false}else defendBlock()};
+    const callBall=()=>{if(ball.o&&ball.o.team==='a'&&ball.o!==ctrl&&ball.st==='held'){say(`📣 ${sn(ctrl.n)} appelle le ballon !`);pass(ball.o,ctrl);return true}return false};
+    const shootDown=()=>{if(over||paused)return;if(ball.o===ctrl&&poss==='a'){meter.on=true;meter.v=0;meter.dir=1;$('lvm').hidden=false}else if(poss==='a'){callBall()}else defendBlock()};
     const shootUp=()=>{if(!meter.on)return;meter.on=false;$('lvm').hidden=true;const v=meter.v,q=v>=.78&&v<=.92?.12:v>=.6&&v<=1?0:-.25;if(q>0)say(`✨ Tir parfait de ${sn(ctrl.n)} !`,'ok');release(ctrl,q)};
     const dirMate=p=>{const m=Math.hypot(lastIx,lastIy);if(m<.3)return openMate(p);const L=onc('a').filter(x=>x!==p);let best=null,bs=-9;L.forEach(x=>{const dx=x.x-p.x,dy=x.y-p.y,d=Math.hypot(dx,dy)||1,c=(dx*lastIx+dy*lastIy)/(d*m)-d/900;if(c>bs){bs=c;best=x}});return best||openMate(p)};
-    const passBtn=()=>{if(over||paused)return;if(ball.o===ctrl&&poss==='a'){pass(ctrl,dirMate(ctrl))}else defendSteal()};
-    const switchBtn=()=>{if(poss==='b'&&ball.o){ctrl=nearest(onc('a'),ball.o)}else if(poss==='b'){ctrl=nearest(onc('a'),ball)}};
+    const passBtn=()=>{if(over||paused)return;if(ball.o===ctrl&&poss==='a'){pass(ctrl,dirMate(ctrl))}else if(poss==='a'){callBall()}else defendSteal()};
+    const switchBtn=()=>{const L=onc('a');if(!L.length)return;
+      if(poss==='b'){const n=nearest(L,ball.o||ball);ctrl=n!==ctrl?n:L[(L.indexOf(ctrl)+1)%L.length]}
+      else ctrl=L[(L.indexOf(ctrl)+1)%L.length];
+      say(`🎮 Tu contrôles ${sn(ctrl.n)}${poss==='a'&&ball.o!==ctrl?' (TIRER ou PASSE = appeler le ballon)':''}`)};
     const defendBlock=()=>{if(ball.st==='shot'&&ball.shooter&&ball.shooter.team==='b'&&ball.blockable>0&&dist(ctrl,ball.shooter)<34){if(Math.random()<.4+(ctrl.o-75)*.01){ball.st='loose';ball.t=0;ball.dur=.5;ball.sx=ball.x;ball.sy=ball.y;ball.ex=ball.x-sgn('b')*rnd(40,80);ball.ey=ball.y+rnd(-50,50);say(`✋ CONTRE de ${sn(ctrl.n)} !`,'ok');vib([20,40,20])}else if(Math.random()<.3)foul(ctrl,'sur le contre :')}
       else if(ball.o&&ball.o.team==='b'&&dist(ctrl,ball.o)<26&&Math.random()<.35)foul(ctrl,'(contact) :')};
     const defendSteal=()=>{const h=ball.o;if(!h||h.team!=='b')return;if(dist(ctrl,h)>30){say('Trop loin pour intercepter : rapproche-toi !');return}
@@ -240,6 +246,19 @@
     addEventListener('keydown',kd,true);addEventListener('keyup',ku,true);
     const b1=$('lvb1');b1.onpointerdown=e=>{e.preventDefault();shootDown()};b1.onpointerup=b1.onpointerleave=e=>{shootUp()};
     $('lvb2').onclick=passBtn;$('lvb3').onclick=switchBtn;
+    // Remplacements : le jeu se met en pause pendant que tu choisis
+    let subOut=null;
+    const drawSub=()=>{const el=$('lvsub');if(!el)return;if(!paused||!el.dataset.on){el.innerHTML='';return}
+      const court=A.filter(p=>!p.bench&&!p.out),bench=A.filter(p=>p.bench);
+      el.innerHTML=`<div class="lvtk"><b>🔄 Remplacement · jeu en pause</b>${!bench.length?'<p class="note" style="padding:0">Ton banc est vide : mets des joueurs sur le banc de ta Dream Team pour pouvoir faire des changements.</p>':`<small style="color:var(--mut)">${subOut?'Qui entre à la place de '+esc(sn(subOut.n))+' ?':'1. Qui sort ?'}</small>
+        <div class="lvsubl">${(subOut?bench:court).map(p=>`<button data-sb="${A.indexOf(p)}" ${!subOut&&p.pen?'disabled':''}><b>${p.o}</b>${esc(sn(p.n))}<small>${p.pen?'⏱ pénalité':String(p.p).replace('.',',')+' pts'}</small></button>`).join('')}</div>`}
+        <button class="jgo" id="lvsubx" style="margin:4px 0 0">▶ Reprendre le match</button></div>`;
+      el.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{const p=A[+b.dataset.sb];if(!subOut){subOut=p;return drawSub()}
+        const o=subOut,inn=p;inn.bench=false;inn.out=false;inn.x=o.x;inn.y=o.y;inn.vx=inn.vy=0;inn.i=o.i;o.bench=true;o.out=true;o.i=5;
+        if(!(inn.id in box)){box[inn.id]=0;reb[inn.id]=0}
+        if(ball.o===o)giveBall(inn);if(ctrl===o)ctrl=inn;say(`🔄 Changement : ${sn(inn.n)} entre, ${sn(o.n)} sort.`,'ok');subOut=null;drawSub()});
+      $('lvsubx').onclick=()=>{el.dataset.on='';subOut=null;paused=false;drawSub()}};
+    $('lvb7').onclick=()=>{if(over)return;const el=$('lvsub');if(paused&&el.dataset.on){el.dataset.on='';paused=false;subOut=null;drawSub();return}paused=true;el.dataset.on='1';subOut=null;drawSub();setTimeout(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}),50)};
     const b5=$('lvb5');b5.onpointerdown=e=>{e.preventDefault();sprint=true};b5.onpointerup=b5.onpointerleave=b5.onpointercancel=()=>{sprint=false};
     $('lvb6').onclick=async()=>{const lv=S.querySelector('.lv');try{if(document.fullscreenElement){await document.exitFullscreen()}else{await lv.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){lv.classList.toggle('fs')}};
     document.addEventListener('fullscreenchange',()=>{const lv=S.querySelector('.lv');if(lv)lv.classList.toggle('fs',!!document.fullscreenElement)});$('lvb4').onclick=()=>{talkOpen=!talkOpen;talkCat=null;drawTalk();if(talkOpen)setTimeout(()=>{const t=$('lvtalk');if(t)t.scrollIntoView({block:'nearest',behavior:'smooth'})},50)};
@@ -297,6 +316,10 @@
       if(ctrl.pen||ctrl.out)ctrl=onc('a')[0]||ctrl;
       clock-=dt;sc-=ball.st==='held'||ball.st==='pass'?dt:0;if(boost>0)boost-=dt;if(defBoost>0)defBoost-=dt;
       if(sc<=0&&ball.o){whistle();turnover(poss==='a'?'b':'a','⏱️ Violation des 24 secondes !');}
+      {const L1=poss==='a'?(ball.o===ctrl?'TIRER':'APPELER'):'CONTRER',L2=poss==='a'?(ball.o===ctrl?'PASSE':'APPELER'):'INTERCEPTER',b1=$('lvb1'),b2=$('lvb2');
+        const IC={TIRER:['🏀','maintenir · relâcher'],APPELER:['📣','demander le ballon'],CONTRER:['✋','saute quand il tire'],PASSE:['🤝','direction du joystick'],INTERCEPTER:['🧤','près du porteur']};
+        if(b1&&b1.dataset.l!==L1){b1.dataset.l=L1;b1.innerHTML=`${IC[L1][0]}<b>${L1}</b><small>${IC[L1][1]}</small>`;b1.classList.toggle('def',L1==='CONTRER')}
+        if(b2&&b2.dataset.l!==L2){b2.dataset.l=L2;b2.innerHTML=`${IC[L2][0]}<b>${L2}</b><small>${IC[L2][1]}</small>`;b2.classList.toggle('def',L2==='INTERCEPTER')}}
       if(meter.on){meter.v+=meter.dir*dt*1.25;if(meter.v>1){meter.v=1;meter.dir=-1}if(meter.v<0){meter.v=0;meter.dir=1}$('lvmf').style.width=meter.v*100+'%'}
       // manette
       let gx=0,gy=0;try{const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);pads.forEach(p=>{const ax=p.axes||[];if(Math.abs(ax[0])>.2)gx=ax[0];if(Math.abs(ax[1])>.2)gy=ax[1];const bt=p.buttons||[];
