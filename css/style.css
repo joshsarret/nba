@@ -639,3 +639,5 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .lvsubl button b{font:800 20px/1 "Barlow Condensed",system-ui,sans-serif;color:var(--or2)}.lvsubl button small{font-size:11px;color:var(--mut)}
 .lvsubl button:disabled{opacity:.45}
 #lvb1.def{background:linear-gradient(135deg,#dc2626,#7f1d1d)}#lvb2.def{background:linear-gradient(135deg,#0f766e,#134e4a)}
+
+.musm[hidden],.lvmeter[hidden]{display:none!important}
