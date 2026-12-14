@@ -4,7 +4,7 @@
 // sinon les changements faits sur cet appareil sont envoyés.
 (function(){
   const B=window.CSBACKEND;if(!B)return;
-  const KEYS=['nba-fav','cs-shop','cs-extra','cs-bank','cs-pronos','cs-dt','cs-ft','cs-quiz','cs-set','cs-keys'];
+  const KEYS=['nba-fav','cs-shop','cs-extra','cs-bank','cs-pronos','cs-dt','cs-ft','cs-quiz','cs-set','cs-keys','cs-daily'];
   const META='cs-sync',LS=window.localStorage,SP=Storage.prototype;
   const rawSet=SP.setItem,rawGet=SP.getItem,rawDel=SP.removeItem;
   const fresh=()=>({seen:{},dirty:{},ok:0});

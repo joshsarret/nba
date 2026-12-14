@@ -30,6 +30,7 @@ js/backend.js           Connexion au serveur Supabase : comptes, base de donnée
 js/sync.js              Sauvegarde de la progression dans la base (multi-appareil) + copie de secours hors ligne
 js/dreamteam.js         Dream Team : packs, équipe, séances, matchs joués, blessures réelles
 js/pronos.js            Pronos à points
+js/defis.js             Cadeau du jour (série de jours) et 3 défis du jour
 js/manette.js           Manettes (PS4, PS5, Xbox, Switch) et clavier
 js/parametres.js        Paramètres : commentateur, voix, manette, touches, vibrations
 js/compte.js            Écran « Mon compte » : connexion, création de compte, déconnexion

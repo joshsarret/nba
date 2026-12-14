@@ -34,7 +34,7 @@
     EUC.forEach(([lg,club,n])=>{const tb=LG[lg]&&LG[lg].tab.find(r=>r[0]===club);const pc=tb?tb[1]/((tb[1]+tb[2])||1):.5;L.push({id:'c|'+n,n,club,tid:lg+'|'+club,lg,o:Math.round(clamp(62+35*pc*LF[lg],55,95))})});return L})();
   // Entraîneur de base (personnage inventé) : chaque joueur commence avec lui, pour avoir un coach dès le début
   const BASEC={id:'c|Coach Courtside',n:'Coach Courtside',club:'Courtside',tid:'base|Courtside',lg:'base',o:60,base:1};COACH.push(BASEC);
-  D.coaches=D.coaches||{};if(!D.coaches[BASEC.id]){D.coaches[BASEC.id]=1;if(!D.coach)D.coach=BASEC.id;save()}
+  D.coaches=D.coaches||{};if(!D.coaches[BASEC.id]||!D.coach){D.coaches[BASEC.id]=D.coaches[BASEC.id]||1;if(!D.coach)D.coach=BASEC.id;save()}
   const C=id=>COACH.find(x=>x.id===id);
   const owned=()=>{const c=window.CSW&&CSW.cards?CSW.cards():{};return POOL.filter(x=>c[x.id]).map(up)};
   // Valeur de l'équipe
@@ -47,7 +47,7 @@
   // Défaite : on perd des points (jamais en dessous de 0)
   const lose=n=>{const b=window.CSW?CSW.bal():0,k=Math.max(0,Math.min(n,b));if(k&&window.CSW)CSW.spend(k);return k};
   const gotRow=(got,win)=>got<0?`<div class="mini" style="color:#c53030">💸 Défaite<span class="s">${got} pts</span></div>`:win?`<div class="mini">💰 Récompense<span class="s">${got?'+'+got+' pts':'plafond du jour atteint'}</span></div>`:`<div class="mini">💸 Défaite<span class="s">0 pt (cagnotte vide)</span></div>`;
-  const reward=n=>{if(D.day!==today()){D.day=today();D.rw=0}if(D.rw>=CFG.cap)return 0;D.rw++;save();if(window.CSW&&CSW.earn)CSW.earn(n);return n};
+  const reward=n=>{window.CSEVT&&CSEVT('dt_win',1);if(D.day!==today()){D.day=today();D.rw=0}if(D.rw>=CFG.cap)return 0;D.rw++;save();if(window.CSW&&CSW.earn)CSW.earn(n);return n};
   const S=$('shb');let view='team',slot=null,last=null;
   const LGS={nba:'NBA',el:'EuroLigue',be:'Betclic',sb:'SBL',ch:'LNB',ote:'OTE',base:'de base'};
   const fc=x=>{const a=x.tid&&x.tid.startsWith('nba|')?x.tid.slice(4):null,c=a&&TM[a]?TM[a].c:ecol(x.club||x.n);return `<span class="fc${x.sp?' dia':''}" style="background:${c}" aria-hidden="true">${esc(ini(x.n))}</span>`};
@@ -58,6 +58,7 @@
     $('shx').onclick=closeTeam;S.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;slot=null;draw()})};
   const slt=(id,lab,isC)=>{const x=id&&(isC?C(id):P(id));return x?`<button class="slt f ${isC?'k':tier(x.o)}${!isC&&hurt(id)?' hurt':''}" data-slot="${lab}">${!isC&&hurt(id)?'<span class="inj">🚑</span>':''}<span class="o">${x.o}</span>${fc(x)}<span class="snm">${esc(x.n.split(' ').length>1?x.n[0]+'. '+x.n.split(' ').slice(1).join(' '):x.n)}</span><span class="ps">${x.lv?'⬆ +'+x.lv+' · ':''}${esc(x.club)} · ${LGS[x.lg]||''}</span></button>`:`<button class="slt" data-slot="${lab}"><span style="font-size:22px">＋</span>${isC?'Coach':lab.startsWith('b')?'Banc':'Titulaire'}</button>`};
   function draw(){
+    if(!D.coach||!C(D.coach)){D.coach=BASEC.id;D.coaches[BASEC.id]=D.coaches[BASEC.id]||1;save()}
     if(view==='team'&&slot){const isC=slot==='c',used=[...D.five,...D.bench].filter(Boolean);
       const L=isC?COACH.filter(c=>D.coaches[c.id]).sort((a,b)=>b.o-a.o):owned().sort((a,b)=>b.o-a.o);
       shell(`<div style="padding:6px 10px 0"><button class="jback" id="bk">‹ Retour à l’équipe</button></div><div class="lbl" style="padding:4px 16px 0">${isC?'Choisis ton entraîneur':'Choisis un joueur'} · ${L.length} dans ta collection</div>
@@ -78,7 +79,7 @@
         if(k==='c'){const x=pick(COACH.filter(c=>!c.base));D.coaches[x.id]=(D.coaches[x.id]||0)+1;got.push(x)}
         else{const src=k==='fr'?POOL.filter(x=>['be','sb','ch'].includes(x.lg)):POOL,n=k==='or'?5:3;
           for(let i=0;i<n;i++){let L;if(k==='bl'&&i===0)L=src.filter(x=>x.sp);else if(k==='or'&&i===0)L=src.filter(x=>x.o>=85);else{const r=Math.random(),t=r<.08?'g':r<.35?'s':'b';L=src.filter(x=>tier(x.o)===t)}if(!L.length)L=src;const x=pick(L);got.push(x);CSW.addCard(x.id)}}
-        save();last=got;try{navigator.vibrate&&navigator.vibrate([15,40,15,40,30])}catch(e){}draw()});return}
+        save();last=got;window.CSEVT&&CSEVT('dt_pack',1);try{window.CSSFX&&CSSFX.pack(got.some(x=>!x.id.startsWith('c|')&&x.o>=85||x.sp))}catch(e){}try{navigator.vibrate&&navigator.vibrate([15,40,15,40,30])}catch(e){}draw()});return}
     if(view==='train'){const teams={};POOL.forEach(x=>{(teams[x.tid]=teams[x.tid]||[]).push(x)});
       const L=Object.entries(teams).filter(([k,a])=>a.length>=5).map(([k,a])=>{a.sort((x,y)=>y.o-x.o);const f=a.slice(0,5),b=a.slice(5,8),c=COACH.find(c=>c.tid===k);const avg=z=>z.reduce((s,y)=>s+y.o,0)/z.length;return{k,n:k.startsWith('nba|')?TM[k.slice(4)].city+' '+TM[k.slice(4)].nick:k.split('|')[1],lg:k.split('|')[0],o:Math.round(avg(f)*.82+(b.length?avg(b):60)*.1+(c?c.o:65)*.08),f}}).sort((a,b)=>b.o-a.o);
       shell(`<p class="jnote" style="padding-top:8px">Joue contre une vraie équipe (ses 5 meilleurs joueurs de la saison). Victoire +${CFG.tw} pts, défaite −${CFG.tl} pts (${CFG.cap} victoires récompensées par jour).</p><div class="plist">${L.map(t=>`<button class="opp" data-opp="${esc(t.k)}"><span><b>${esc(t.n)}</b><small>${LGN[t.lg]} · ${t.f.slice(0,2).map(x=>esc(x.n)).join(', ')}…</small></span><span class="o">${t.o}</span></button>`).join('')}</div>`);

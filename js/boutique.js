@@ -37,7 +37,12 @@
       ['🏀','Sniper','10/10 aux lancers francs',Object.values(ft).some(v=>v>=10)],['🧠','Cerveau','Série de 10 au quiz',qz>=10],['🃏','Collectionneur','10 cartes différentes',nc>=10],['⭐','Légende en poche','Une carte légendaire',leg],['🎨','Styliste','Acheter un thème',Object.keys(TH).some(k=>k!=='def'&&S.own['th_'+k])],['💰','Riche','Gagner 10 fr. fictifs',earned()>=1000]]};
   // Bouton avatar dans l'en-tête
   const top=document.querySelector('header .top'),avb=document.createElement('button');avb.className='avb';avb.type='button';avb.setAttribute('aria-label','Boutique et profil');
-  const drawAv=()=>{avb.innerHTML=`${S.sel.av||'🏀'}<i>${Math.floor(bal()/100)} fr</i>`};
+  const kfmt=n=>n<1000?String(n):(n<10000?(n/1000).toFixed(1).replace('.0','').replace('.',','):Math.floor(n/1000))+'k';
+  let shown=null;
+  // Cagnotte dans l'en-tête : « +200 » ou « −50 » s'envole à chaque gain ou perte, où que ce soit dans l'appli
+  const drawAv=()=>{const b=bal();avb.innerHTML=`${S.sel.av||'🏀'}<i>💰${kfmt(b)}</i>`;avb.setAttribute('aria-label',`Boutique et profil · ${b} pts`);
+    if(shown!=null&&b!==shown){const d=b-shown,f=document.createElement('span');f.className='avfly '+(d>0?'up':'dn');f.textContent=(d>0?'+':'−')+Math.abs(d);avb.append(f);setTimeout(()=>f.remove(),1300);avb.classList.remove('bump');void avb.offsetWidth;avb.classList.add('bump')}shown=b};
+  setInterval(()=>{if(shown!==bal())drawAv()},800);
   if(top){const j=top.querySelector('.jbtn');top.insertBefore(avb,j||null)}
   let tab='th';
   function open(t){if(t)tab=t;lastFocus=document.activeElement;draw();$('sheet').hidden=false;$('shx').focus()}

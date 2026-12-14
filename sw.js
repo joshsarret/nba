@@ -2,7 +2,7 @@
 // Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version publiée sur GitHub ;
 // hors ligne, on utilise la dernière version gardée en mémoire.
 // Changer VERSION à chaque mise à jour importante pour vider l'ancien cache.
-const VERSION = 'courtside-v11';
+const VERSION = 'courtside-v12';
 const SHELL = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const SHELL = [
   'js/boutique.js',
   'js/dreamteam.js',
   'js/pronos.js',
+  'js/defis.js',
   'js/manette.js',
   'js/parametres.js',
   'js/compte.js',

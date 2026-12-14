@@ -15,11 +15,12 @@
     $('shx').onclick=()=>{stop();closeTeam()};if(back)$('jbk').onclick=home;S.scrollTop=0};
   function open(){lastFocus=document.activeElement;home();$('sheet').hidden=false;$('shx').focus()}
   function home(){shell('🎮 Jeux','Prends n’importe quelle équipe de l’appli : NBA, EuroLigue, Betclic Élite, SB League, LNB.',`<div class="jg">
-    <button class="jc" id="j4" style="background:linear-gradient(135deg,#0b1d3a,#1d4ed8 60%,#f59e0b);color:#fff;border:0"><span class="ic" style="background:rgba(255,255,255,.15)">⭐</span><span><b>Ma Dream Team</b><small style="color:rgba(255,255,255,.85)">Collectionne joueurs et entraîneurs (NBA, Europe, France, Suisse), ouvre des packs, joue à l’entraînement et en ligne.</small></span></button>
+    <button class="jc" id="j4" style="background:linear-gradient(135deg,#0b1d3a,#1d4ed8 60%,#f59e0b);color:#fff;border:0"><span class="ic" style="background:rgba(255,255,255,.15)">⭐</span><span><b>Ma Dream Team</b><small style="color:rgba(255,255,255,.85)">Collectionne joueurs et entraîneurs (NBA, Europe, France, Suisse), ouvre des packs, joue à l’entraînement et en ligne.</small><em class="jrw">🏆 +15 à +25 pts par victoire</em></span></button>
     <button class="jc" id="j1"><span class="ic" style="background:#fff1e6">🏀</span><span><b>Match de rêve</b><small>Choisis 2 équipes, même de ligues différentes, et lance le match.</small></span></button>
-    <button class="jc" id="j2"><span class="ic" style="background:#e9f8ef">🎯</span><span><b>Lancers francs</b><small>Prends ton équipe et un joueur. Tire au bon moment : 10 tirs.</small></span></button>
-    <button class="jc" id="j3"><span class="ic" style="background:#eaf0ff">🧠</span><span><b>Qui fait mieux ?</b><small>Deux joueurs ou deux équipes : devine qui a les meilleurs chiffres.</small></span></button></div>
-    <p class="jnote">Les matchs de rêve sont imaginaires, pour le fun. Le quiz utilise les vraies stats de l’appli.</p>`);
+    <button class="jc" id="j2"><span class="ic" style="background:#e9f8ef">🎯</span><span><b>Lancers francs</b><small>Prends ton équipe et un joueur. Tire au bon moment : 10 tirs.</small><em class="jrw">💰 +200 pts par panier</em></span></button>
+    <button class="jc" id="j3"><span class="ic" style="background:#eaf0ff">🧠</span><span><b>Qui fait mieux ?</b><small>Deux joueurs ou deux équipes : devine qui a les meilleurs chiffres.</small><em class="jrw">🎯 Compte pour les défis du jour</em></span></button></div>
+    <button class="dfc" id="jdf" type="button" style="margin:4px 16px 0;width:calc(100% - 32px)"></button><p class="jnote">Les matchs de rêve sont imaginaires, pour le fun. Le quiz utilise les vraies stats de l’appli.</p>`);
+    {const c=document.querySelector('main .dfc');if(c&&$('jdf')){$('jdf').innerHTML=c.innerHTML;$('jdf').className=c.className;$('jdf').onclick=()=>window.CSDEFIS&&CSDEFIS.open()}else if($('jdf'))$('jdf').remove()}
     $('j4').onclick=()=>window.DT&&DT.open();$('j1').onclick=()=>duel();$('j2').onclick=()=>ft();$('j3').onclick=()=>quiz()}
   // Choix d'une équipe
   function picker(title,cb,back){let lg='nba',q='';shell(title,'Touche une équipe pour la choisir.',`<div class="pk"><div class="chips" id="pkc"></div><input id="pkq" type="search" placeholder="Chercher une équipe" aria-label="Chercher une équipe"><div class="pkl" id="pkl"></div></div>`,false);
@@ -35,7 +36,7 @@
     shell('🏀 Match de rêve','Match imaginaire, calculé à partir du bilan et du niveau de chaque ligue.',`<div class="vs">${slot(dA,'a')}<i>VS</i>${slot(dB,'b')}</div><button class="jgo" id="jgo" ${dA&&dB&&dA.id!==dB.id?'':'disabled'}>Lancer le match</button><div id="jres"></div>`,true);
     S.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>picker(b.dataset.s==='a'?'Équipe 1':'Équipe 2',t=>{if(b.dataset.s==='a')dA=t;else dB=t;duel()},duel));
     $('jgo').onclick=play}
-  function play(){const a=dA,b=dB,str=t=>LV[t.lg]*((t.w+2)/(t.w+t.l+4));
+  function play(){window.CSEVT&&CSEVT('duel',1);const a=dA,b=dB,str=t=>LV[t.lg]*((t.w+2)/(t.w+t.l+4));
     const pA=1/(1+Math.exp(-(str(a)-str(b))*7)),aWin=Math.random()<pA;
     const b0=(BASE[a.lg]+BASE[b.lg])/2,lose=Math.round(b0-rnd(2,12)),mg=1+Math.round(Math.abs(rnd(-1,1)+rnd(-1,1))*7+Math.abs(pA-.5)*22),win=lose+mg;
     const sA=aWin?win:lose,sB=aWin?lose:win;
@@ -140,7 +141,7 @@
       const st=n=>{const k=Math.min(1,(n-t0)/600);v.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1&&$('fwalv'))requestAnimationFrame(st)};requestAnimationFrame(st)};
     const pop=(t,cls)=>{const c=$('ftcourtw');if(!c)return;const d=document.createElement('div');d.className='ftpop '+(cls||'');d.textContent=t;c.append(d);setTimeout(()=>d.remove(),1100)};
     const shoot=()=>{if(lock||shot>=10)return;lock=true;const ok=pos>=zs&&pos<=zs+zone,perfect=ok&&Math.abs(pos-(zs+zone/2))<=zone*.17;
-      if(ok){made++;streak++;bestStreak=Math.max(bestStreak,streak);if(perfect)perfects++;const fire=streak>=3,gain=(perfect?15:10)*(fire?2:1);pts+=gain;zone=Math.max(.07,zone-.025);speed+=.12;
+      if(ok){made++;streak++;bestStreak=Math.max(bestStreak,streak);if(perfect)perfects++;window.CSEVT&&CSEVT('ft_made',1);if(perfect)window.CSEVT&&CSEVT('ft_perfect',1);window.CSEVT&&CSEVT('ft_streak',streak);const fire=streak>=3,gain=(perfect?15:10)*(fire?2:1);pts+=gain;zone=Math.max(.07,zone-.025);speed+=.12;
         const coins=bank(perfect?250:200);
         later(()=>{pop('+'+gain,perfect?'gold':'');if(streak===3)pop('🔥 EN FEU !','fire');if(coins)pop('+'+coins+' 💰','coin')},760)}
       else{streak=0;const pl=penal(50);if(pl)later(()=>pop('−'+pl+' 💰','loss'),760)}
@@ -185,7 +186,9 @@
       perfect(){const a=ctx();if(a){tone(a,880,.18,.12);tone(a,1320,.3,.1,'sine',.09)}},
       crowd(vol){const a=ctx();if(a)noise(a,1.3,1100,.5,vol||.12,.25)},
       cheer(){const a=ctx();if(a){noise(a,2.2,1000,.4,.2,.3);[523,659,784,1047].forEach((f,k)=>tone(a,f,.3,.08,'triangle',k*.12))}},
-      end(){const a=ctx();if(a){tone(a,440,.25,.08,'triangle');tone(a,330,.35,.08,'triangle',.2)}}}})();
+      end(){const a=ctx();if(a){tone(a,440,.25,.08,'triangle');tone(a,330,.35,.08,'triangle',.2)}},
+      pack(gold){const a=ctx();if(!a)return;noise(a,.5,2400,.7,.12,.05);[392,523,659].forEach((f,k)=>tone(a,f,.25,.07,'triangle',.25+k*.1));if(gold){[784,988,1175,1568].forEach((f,k)=>tone(a,f,.4,.09,'sine',.6+k*.09));noise(a,1.6,1000,.4,.14,.3)}}}})();
+  window.CSSFX=SFX;
   // 3. Qui fait mieux ?
   function quiz(team){const key='cs-quiz';let streak=0,best=store(key)||0;
     const players=()=>{const L=[];pool().forEach(t=>t.p.forEach(r=>{if(r[1]>=3)L.push({t,n:r[0],g:r[1],pts:r[2],reb:r[3],ast:r[4]})}));return L};
@@ -206,7 +209,7 @@
       let done=false;S.querySelectorAll('.qz [data-i]').forEach(b=>b.onclick=()=>{if(done)return;done=true;const i=+b.dataset.i,j=1-i,ok=Q.o[i].v>Q.o[j].v;
         Q.o.forEach((o,k)=>$('qv'+k).textContent=o.f);const bs=S.querySelectorAll('.qz [data-i]');bs[Q.o[0].v>Q.o[1].v?0:1].classList.add('ok');if(!ok)b.classList.add('ko');
         try{navigator.vibrate&&navigator.vibrate(ok?12:[30,30,30])}catch(e){}
-        if(ok){streak++;if(streak>best){best=streak;store(key,best)}$('qs').textContent=`✅ Bien joué ! Série : ${streak} · Record : ${best}`;later(round,1100)}
+        if(ok){streak++;window.CSEVT&&CSEVT('quiz_ok',1);if(streak>best){best=streak;store(key,best)}$('qs').textContent=`✅ Bien joué ! Série : ${streak} · Record : ${best}`;later(round,1100)}
         else{$('qs').textContent=`❌ Raté ! Série finie à ${streak} · Record : ${best}`;$('qn').innerHTML='<button class="jgo" id="qr">Rejouer</button>';$('qr').onclick=()=>quiz(team)}})};
     round()}
   // Bouton « Jeux » dans l'en-tête

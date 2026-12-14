@@ -509,3 +509,35 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .ftwal.up{animation:ftwup .6s}.ftwal.down{animation:ftwdn .5s}
 @keyframes ftwup{40%{transform:scale(1.15);box-shadow:0 0 0 3px #22c55e}}
 @keyframes ftwdn{25%{transform:translateX(-4px)}50%{transform:translateX(4px);box-shadow:0 0 0 3px #ef4444}}
+
+/* Cagnotte dans l'en-tête */
+.avb i{font-size:10px;padding:1px 5px;white-space:nowrap}
+.avb.bump{animation:avbump .5s}
+@keyframes avbump{40%{transform:scale(1.18)}}
+.avfly{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font:800 15px/1 "Barlow Condensed",system-ui,sans-serif;pointer-events:none;white-space:nowrap;animation:avfly 1.3s ease-out forwards;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.avfly.up{color:#bbf7d0}.avfly.dn{color:#fecaca}
+@keyframes avfly{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
+/* Défis du jour */
+.dfc{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:18px;text-align:start;color:#fff;background:linear-gradient(135deg,#9a3412,#ea580c 55%,#f59e0b);box-shadow:0 10px 24px -14px rgba(234,88,12,.9)}
+.dfc .em{font-size:30px}.dfc span:nth-child(2){flex:1;display:flex;flex-direction:column}.dfc b{font:800 20px/1.1 "Barlow Condensed",system-ui,sans-serif}.dfc small{opacity:.92;font-size:12.5px}
+.dfc .go2{font-size:22px;opacity:.85}
+.dfdot{min-width:26px;height:26px;border-radius:99px;background:#fff;color:#c2410c;font-weight:800;display:grid;place-items:center;padding:0 6px}
+.dfc.hot{animation:dfhot 2s ease-in-out infinite}
+@keyframes dfhot{50%{box-shadow:0 0 0 4px rgba(250,204,21,.55),0 10px 24px -14px rgba(234,88,12,.9)}}
+.dfgift{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dfgift div{border-radius:12px;padding:6px 2px;text-align:center;background:var(--card);border:1px solid var(--line)}
+.dfgift small{display:block;font-size:10px;color:var(--mut)}.dfgift b{font:800 16px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.dfgift .got{background:#dcfce7;border-color:#86efac;color:#14532d}.dfgift .got small{color:#166534}
+.dfgift .now{background:linear-gradient(135deg,#fde68a,#f59e0b);border-color:#f59e0b;color:#451a03;animation:dfhot 1.6s infinite}.dfgift .now small{color:#78350f}
+.dfm{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.dfm .ic{font-size:24px}.dfm .tx{flex:1;display:flex;flex-direction:column;gap:4px}.dfm .tx b{font-size:14px}.dfm .tx small{color:var(--mut);font-size:12px}
+.dfm.ok{border-color:#86efac}.dfm.cl{opacity:.7}
+.dfm .dfcl{width:auto;margin:0;padding:8px 12px;font-size:14px;min-height:38px;animation:dfhot 1.6s infinite}
+.dfok{font-weight:800;color:#16a34a;font-size:13px}
+
+.jc .jrw{display:inline-block;margin-top:6px;font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(242,107,29,.14);color:var(--or2)}
+.jc[style*="color:#fff"] .jrw{background:rgba(255,255,255,.18);color:#fff}
+/* Packs : les cartes Or et spéciales brillent */
+.reveal .rc.g,.reveal .rc.dia{position:relative;overflow:hidden;box-shadow:0 0 0 2px #facc15,0 0 22px 4px rgba(250,204,21,.6)}
+.reveal .rc.g::after,.reveal .rc.dia::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.65) 50%,transparent 60%);animation:shine 1.8s .6s ease-in-out infinite}
+@keyframes shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
