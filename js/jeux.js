@@ -55,22 +55,81 @@
         <p class="note" style="padding:0">Probabilité de victoire avant le match : ${esc(a.n)} ${Math.round(pA*100)} %, ${esc(b.n)} ${100-Math.round(pA*100)} %. Résultat imaginaire.</p></div>`);
         $('jgo').disabled=false;$('jgo').textContent='Rejouer';try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}},500)},700+i*1100))}
   // 2. Lancers francs
+
+  // Terrain des lancers francs : vue d'en haut, raquette aux couleurs de l'équipe, joueurs alignés, arbitre, panier
+  const BALLC={or:'#f5b301',feu:'#ff7a00',glace:'#7dd3fc',arc:'#a855f7',nba:'#ee6a1a',ch:'#da291c',fr:'#2563eb',neon:'#22c55e',lave:'#f97316',gal:'#7c3aed',dia:'#a5f3fc'};
+  const ballCol=()=>{const k=[...document.body.classList].find(c=>c.startsWith('ball-'));return(k&&BALLC[k.slice(5)])||'#e8711c'};
+  const light=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return false;const n=parseInt(m[1],16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>150};
+  const fig=(x,y,jc,num,o={})=>{const s=o.s||1,sk=o.sk||'#7a4a2a',nc=light(jc)?'#111':'#fff',cr=o.crouch?7:0,ref=o.ref;
+    return `<g transform="translate(${x},${y}) scale(${s})">
+      <ellipse cx="0" cy="1" rx="11" ry="3" fill="rgba(0,0,0,.25)"/>
+      <rect x="-6" y="${-26+cr}" width="5" height="${26-cr}" rx="2" fill="${ref?'#1f2937':sk}"/><rect x="1" y="${-26+cr}" width="5" height="${26-cr}" rx="2" fill="${ref?'#1f2937':sk}"/>
+      <rect x="-8" y="-3" width="8" height="4" rx="2" fill="${o.shoe||'#f1f5f9'}"/><rect x="1" y="-3" width="8" height="4" rx="2" fill="${o.shoe||'#f1f5f9'}"/>
+      ${ref?'':`<rect x="-8.5" y="${-39+cr}" width="17" height="15" rx="3" fill="${jc}"/>`}
+      <rect x="-9" y="${-63+cr*1.6}" width="18" height="26" rx="4" fill="${ref?'#d1d5db':jc}" ${ref?'stroke="#111" stroke-width="1"':''}/>
+      ${ref?'':`<text x="0" y="${-45+cr*1.6}" text-anchor="middle" font-size="10" font-weight="800" font-family="Barlow Condensed,system-ui,sans-serif" fill="${nc}">${num}</text>`}
+      ${o.crouch?`<path d="M-9 ${-58+cr*1.6} L-12 ${-30+cr}" stroke="${sk}" stroke-width="3.5" stroke-linecap="round"/><path d="M9 ${-58+cr*1.6} L12 ${-30+cr}" stroke="${sk}" stroke-width="3.5" stroke-linecap="round"/>`
+        :o.arms==='up'?`<path d="M-8 -60 L-14 -84 L-10 -95" stroke="${sk}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 -60 L2 -86 L-4 -96" stroke="${sk}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+        :`<path d="M-9 -60 L-12 -38" stroke="${sk}" stroke-width="3.5" stroke-linecap="round"/><path d="M9 -60 L12 -38" stroke="${sk}" stroke-width="3.5" stroke-linecap="round"/>`}
+      <circle cx="0" cy="${-70+cr*1.6}" r="6.5" fill="${sk}"/>
+      ${o.hair===1?`<path d="M-6.6 ${-71+cr*1.6} A6.6 6.6 0 0 1 6.6 ${-71+cr*1.6} Z" fill="#1a120c"/>`:o.hair===2?`<rect x="-6.8" y="${-74+cr*1.6}" width="13.6" height="3" rx="1.5" fill="${o.band||'#fff'}"/>`:o.hair===3?`<path d="M-7 ${-70+cr*1.6} A7 7.5 0 0 1 7 ${-70+cr*1.6} L7 ${-73+cr*1.6} A7 6 0 0 0 -7 ${-73+cr*1.6} Z" fill="#c8a165"/>`:''}
+      ${o.sleeve?`<rect x="-15.5" y="-86" width="4" height="14" rx="2" transform="rotate(-14 -13 -79)" fill="${o.sleeve}"/>`:''}</g>`};
+  function court(team,who){const col=team.c||'#f26b1d',opp=light(col)?'#1e3a8a':'#f8fafc',sk=['#7a4a2a','#a86b45','#5b3a26','#e0b18f'];
+    const crowd=Array.from({length:70},(_,i)=>`<circle cx="${(i*5.9+((i*37)%7))%400}" cy="${6+((i*13)%3)*7}" r="3.2" fill="${['#2b2b38','#3b3346','#4a3b3b','#293a4a'][i%4]}"/>`).join('');
+    const nm=String(who||'').split(' ').slice(-1)[0].toUpperCase();
+    const h=Math.abs([...String(who||'x')].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
+    return `<svg class="ftcourt" viewBox="0 0 400 250" role="img" aria-label="Terrain : ${esc(who)} au lancer franc">
+      <defs><linearGradient id="ftw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3b67e"/><stop offset="1" stop-color="#c98f52"/></linearGradient>
+        <pattern id="ftp" width="400" height="9" patternUnits="userSpaceOnUse"><rect width="400" height="9" fill="url(#ftw)"/><path d="M0 8.5H400" stroke="rgba(120,70,30,.18)"/></pattern>
+        <radialGradient id="ftbg" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <rect width="400" height="250" fill="url(#ftp)"/>
+      <rect width="400" height="26" fill="#1c1a24"/>${crowd}<rect y="26" width="400" height="4" fill="${col}"/>
+      <path d="M0 236 H400" stroke="#fff" stroke-width="2" opacity=".8"/><path d="M22 30 V250" stroke="#fff" stroke-width="2.5" opacity=".9"/>
+      <polygon points="22,112 246,120 246,206 22,218" fill="${col}" opacity=".92" stroke="#fff" stroke-width="2.5"/>
+      <path d="M246 120 A34 43 0 0 1 246 206" fill="none" stroke="#fff" stroke-width="2.5"/>
+      <path d="M246 120 A34 43 0 0 0 246 206" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="7 6" opacity=".85"/>
+      ${[70,110,150,195].map(x=>`<path d="M${x} ${113+x*.036} v-6 M${x} ${217-x*.046} v6" stroke="#fff" stroke-width="3"/>`).join('')}
+      <rect x="26" y="38" width="5" height="62" rx="2" fill="#94a3b8"/><rect x="31" y="44" width="5" height="42" rx="1" fill="#f8fafc" stroke="#cbd5e1"/>
+      <path d="M36 84 H48" stroke="#64748b" stroke-width="2.5"/>
+      <ellipse cx="62" cy="86" rx="15" ry="4.5" fill="none" stroke="#e8590c" stroke-width="2.4" stroke-dasharray="0 23.5 30 40" />
+      ${fig(44,246,'#d1d5db','',{ref:1,s:.82,sk:sk[3],shoe:'#111'})}
+      ${fig(112,118,opp,7,{s:.88,sk:sk[0]})}${fig(152,119,col,31,{s:.88,sk:sk[2]})}${fig(198,121,opp,22,{s:.88,sk:sk[1]})}
+      ${fig(122,232,opp,50,{s:1.02,crouch:1,sk:sk[2]})}${fig(176,230,col,25,{s:1.02,crouch:1,sk:sk[0]})}
+      ${fig(292,176,col,h%56,{s:.97+(h%6)*.03,arms:'up',sk:sk[h%4],hair:(h>>3)%4,band:(h>>5)%2?'#fff':col,shoe:['#f1f5f9','#111827','#ef4444','#facc15',col][(h>>7)%5],sleeve:(h>>9)%3===0?((h>>11)%2?'#111827':'#fff'):''})}
+      <text x="292" y="194" text-anchor="middle" font-size="11" font-weight="800" font-family="Barlow Condensed,system-ui,sans-serif" fill="#1a0d04" opacity=".75">${esc(nm)}</text>
+      <g id="ftball" transform="translate(283,74)"><circle r="6.5" fill="${ballCol()}" stroke="#3b1d07" stroke-width="1"/><path d="M-6.5 0H6.5M0 -6.5V6.5M-4.5 -4.6Q0 0 -4.5 4.6M4.5 -4.6Q0 0 4.5 4.6" stroke="#3b1d07" stroke-width=".8" fill="none"/><circle r="6.5" fill="url(#ftbg)"/></g>
+      <g id="ftnet"><path d="M47 86 L52 106 L72 106 L77 86 M52 86 L56 106 M62 86 V106 M72 86 L68 106 M49 94 H75 M51 101 H73" stroke="#f8fafc" stroke-width="1.1" fill="none" opacity=".95"/></g>
+      <ellipse cx="62" cy="86" rx="15" ry="4.5" fill="none" stroke="#f76707" stroke-width="2.6" stroke-dasharray="25 100"/>
+      <text id="ftmsg" x="200" y="70" text-anchor="middle" font-size="30" font-weight="800" font-family="Barlow Condensed,system-ui,sans-serif" fill="#fff" stroke="#1a0d04" stroke-width="1.2" opacity="0"></text>
+    </svg>`}
+  // Animation du tir : la balle part des mains du tireur, entre dans le panier (filet qui bouge) ou rebondit sur le cercle
+  function throwBall(ok){const b=$('ftball'),net=$('ftnet'),msg=$('ftmsg');if(!b)return;
+    const P0=[283,74],C=[172,-34],E=ok?[62,84]:[71,82],T=820,t0=performance.now();
+    const put=(x,y,r)=>b.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${r.toFixed(0)})`);
+    const show=(t,c)=>{msg.textContent=t;msg.setAttribute('fill',c);msg.style.transition='none';msg.setAttribute('opacity',1);msg.style.transform='scale(1)'};
+    const fly=n=>{if(!$('ftball'))return;const t=Math.min(1,(n-t0)/T),u=1-t;put(u*u*P0[0]+2*u*t*C[0]+t*t*E[0],u*u*P0[1]+2*u*t*C[1]+t*t*E[1],-t*600);if(t<1)return requestAnimationFrame(fly);
+      const t1=performance.now();
+      if(ok){show('PANIER !','#fff');const drop=m=>{if(!$('ftball'))return;const k=Math.min(1,(m-t1)/260);put(62,84+k*32,-600-k*90);net.style.transform=`scaleY(${1+Math.sin(k*Math.PI)*.28})`;if(k<1)requestAnimationFrame(drop);else{net.style.transform='';b.style.opacity=0}};requestAnimationFrame(drop)}
+      else{show('RATÉ','#fecaca');const bo=m=>{if(!$('ftball'))return;const k=Math.min(1,(m-t1)/480),u2=1-k;put(u2*u2*71+2*u2*k*118+k*k*150,u2*u2*82+2*u2*k*30+k*k*150,-600+k*300);if(k<1)requestAnimationFrame(bo);else b.style.opacity=0};requestAnimationFrame(bo)}};
+    b.style.opacity=1;requestAnimationFrame(fly)}
+  function resetBall(){const b=$('ftball'),msg=$('ftmsg');if(b){b.setAttribute('transform','translate(283,74)');b.style.opacity=1}if(msg)msg.setAttribute('opacity',0)}
   function ft(team,pl){if(!team)return picker('🎯 Ton équipe',t=>ft(t),home);
     const P=team.p.filter(r=>r[1]>=1).slice(0,10);
     if(pl===undefined&&P.length)return shell('🎯 Choisis ton tireur',esc(team.n),`<div class="pk"><div class="pkl">${P.map((r,i)=>`<button data-i="${i}">${B(team)}${esc(r[0])}<small>${String(r[2]).replace('.',',')} pts</small></button>`).join('')}<button data-i="-1">${B(team)}Un joueur de l’équipe</button></div></div>`,true),S.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ft(team,+b.dataset.i>=0?P[+b.dataset.i][0]:null));
     const who=pl||'Ton joueur',key='cs-ft',best=store(key)||{};
     let shot=0,made=0,res=[],zone=.24+(window.CSW?CSW.ballBonus():0),pos=0,dir=1,speed=.9,lock=false,last=performance.now(),zs=.5-zone/2;
     shell('🎯 Lancers francs',`${esc(who)} · ${esc(team.n)}`,`<div class="big" id="fsc">0 / 10</div><div class="shots" id="fsh">${'<i></i>'.repeat(10)}</div>
+      ${court(team,who)}
       <div class="ftz" id="fz"><div class="gz" id="fg"></div><div class="cur" id="fc"></div></div><button class="jgo" id="fgo">Tirer !</button>
       <p class="jnote">Appuie quand le curseur est dans la zone verte (ou touche la barre, ou la barre d’espace). La zone rétrécit à chaque panier.<br>Record ${esc(team.n)} : <b id="fbest">${best[team.id]!=null?best[team.id]+' / 10':'aucun'}</b></p>`,true);
     const fg=$('fg'),fc=$('fc');const setZ=()=>{zs=rnd(.08,.92-zone);fg.style.left=zs*100+'%';fg.style.width=zone*100+'%'};setZ();
     const loop=n=>{if($('sheet').hidden){stop();return}const dt=Math.min(.05,(n-last)/1000);last=n;if(!lock){pos+=dir*speed*dt;if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}fc.style.left=pos*100+'%'}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
     const shoot=()=>{if(lock||shot>=10)return;lock=true;const ok=pos>=zs&&pos<=zs+zone;res.push(ok);if(ok){made++;zone=Math.max(.07,zone-.025);speed+=.12}
       const i=$('fsh').children[shot];i.className=ok?'y':'n';i.textContent=ok?'✓':'✗';shot++;$('fsc').textContent=made+' / '+shot;try{navigator.vibrate&&navigator.vibrate(ok?12:[30,30,30])}catch(e){}
-      fg.style.background=ok?'':'#c53030';
-      later(()=>{fg.style.background='';if(shot>=10){const rec=best[team.id]==null||made>best[team.id];if(rec){best[team.id]=made;store(key,best)}
+      fg.style.background=ok?'':'#c53030';throwBall(ok);
+      later(()=>{fg.style.background='';if(shot<10)resetBall();if(shot>=10){const rec=best[team.id]==null||made>best[team.id];if(rec){best[team.id]=made;store(key,best)}
         $('fsc').innerHTML=`${made} / 10 ${rec?'<span class="win" style="display:inline-block">🏆 Record !</span>':''}`;$('fbest').textContent=best[team.id]+' / 10';$('fgo').textContent='Rejouer';$('fgo').onclick=()=>ft(team,pl);return}
-        setZ();lock=false},550)};
+        setZ();lock=false},1350)};
     $('fgo').onclick=shoot;$('fz').onclick=shoot;
     S.onkeydown=e=>{if(e.key===' '&&$('fgo')&&$('fgo').textContent==='Tirer !'){e.preventDefault();shoot()}}}
   // 3. Qui fait mieux ?

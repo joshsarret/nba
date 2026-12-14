@@ -453,3 +453,8 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .accb{display:inline-block;background:var(--or);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;vertical-align:2px}
 .accd summary{cursor:pointer;font-weight:700;padding:6px 0}
 .accd .accf{margin-top:8px}
+
+/* Terrain des lancers francs */
+.ftcourt{display:block;width:calc(100% - 32px);margin:12px 16px 0;border-radius:18px;box-shadow:0 10px 26px -14px rgba(0,0,0,.6);background:#c98f52}
+.ftcourt #ftnet{transform-origin:62px 86px;transition:transform .12s}
+.ftcourt #ftmsg{transform-origin:200px 60px;animation:none}
