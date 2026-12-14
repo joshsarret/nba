@@ -57,6 +57,30 @@
     <div class="stabs">${[['team','🏀 Mon équipe'],['drill','💪 Séances'],['packs','🎁 Packs'],['train','🏋️ Entraînement'],['online','🌍 En ligne'],...(ADM?[['admin','🛡️ Admin']]:[])].map(([k,l])=>`<button class="chip" data-v="${k}" aria-pressed="${k===view}">${l}</button>`).join('')}</div>${body}`;
     $('shx').onclick=closeTeam;S.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;slot=null;draw()})};
   const slt=(id,lab,isC)=>{const x=id&&(isC?C(id):P(id));return x?`<button class="slt f ${isC?'k':tier(x.o)}${!isC&&hurt(id)?' hurt':''}" data-slot="${lab}">${!isC&&hurt(id)?'<span class="inj">🚑</span>':''}<span class="o">${x.o}</span>${fc(x)}<span class="snm">${esc(x.n.split(' ').length>1?x.n[0]+'. '+x.n.split(' ').slice(1).join(' '):x.n)}</span><span class="ps">${x.lv?'⬆ +'+x.lv+' · ':''}${esc(x.club)} · ${LGS[x.lg]||''}</span></button>`:`<button class="slt" data-slot="${lab}"><span style="font-size:22px">＋</span>${isC?'Coach':lab.startsWith('b')?'Banc':'Titulaire'}</button>`};
+  // Équipes réelles pour l'entraînement (et adversaires de l'IA)
+  const trainTeams=()=>{const teams={};POOL.forEach(x=>{(teams[x.tid]=teams[x.tid]||[]).push(x)});return Object.entries(teams).filter(([k,a])=>a.length>=5).map(([k,a])=>{a.sort((x,y)=>y.o-x.o);const f=a.slice(0,5),b=a.slice(5,8),c=COACH.find(c=>c.tid===k);const avg=z=>z.reduce((s,y)=>s+y.o,0)/z.length;return{k,n:k.startsWith('nba|')?TM[k.slice(4)].city+' '+TM[k.slice(4)].nick:k.split('|')[1],lg:k.split('|')[0],o:Math.round(avg(f)*.82+(b.length?avg(b):60)*.1+(c?c.o:65)*.08),f}}).sort((a,b)=>b.o-a.o);};
+  // Bouton « JOUER UN MATCH » : cherche un adversaire en ligne ; s'il n'y a personne, match contre l'IA
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  async function quickMatch(){
+    const hx=D.five.filter(id=>id&&hurt(id));if(D.five.filter(Boolean).length<5||hx.length)return play('',0,()=>0);
+    const me=teamOvr(),nick=((window.CSW&&CSW.nick&&CSW.nick())||'Ma Dream Team').slice(0,16),t0=Date.now();
+    shell(`<div class="qm"><div class="qmr"><span>🏀</span></div><h3 id="qmt">Recherche d’un adversaire…</h3><p id="qms">Connexion au mode en ligne</p></div>`);
+    let opp=null;
+    try{DB=DB||await Promise.race([claude.use('db'),wait(6000).then(()=>null)]);const U=DB&&await claude.use('user');UID=UID||(U&&await U.id());
+      if(DB&&UID){if($('qms'))$('qms').textContent='Je regarde qui est en ligne…';await pubMe();
+        const snap=await Promise.race([DB.collection('teams').limit(50).get(),wait(6000).then(()=>null)]);
+        const others=snap?snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.id!==UID&&Array.isArray(r.five)&&r.five.length>=5&&!CFG.ban.includes(r.id)):[];
+        if(others.length){others.sort((a,b)=>Math.abs((+a.ovr||60)-me.o)-Math.abs((+b.ovr||60)-me.o));opp=others[Math.floor(Math.random()*Math.min(3,others.length))]}}}catch(e){}
+    await wait(Math.max(0,1800-(Date.now()-t0)));if(!$('qmt'))return;
+    const vs=(icon,title,sub,name,o,tag)=>{S.querySelector('.qm').outerHTML=`<div class="qm found"><div class="qmtag">${tag}</div><h3>${title}</h3><div class="qmvs"><div><b>${esc(nick)}</b><span>${me.o}</span></div><i>VS</i><div><b>${icon} ${esc(name)}</b><span>${o}</span></div></div><p>${sub}</p></div>`};
+    if(opp){const name=String(opp.nick||'Joueur').slice(0,16),o=Math.max(40,Math.min(99,+opp.ovr||60));
+      vs('🌍','Adversaire trouvé !',`Victoire +${CFG.ow} pts · défaite −${CFG.ol} pts`,name,o,'🟢 EN LIGNE');try{window.CSSFX&&CSSFX.perfect()}catch(e){}
+      await wait(1600);if(!S.querySelector('.qm.found'))return;
+      play(name,o,w=>{D.on[w?'w':'l']++;save();pubMe();return w?reward(CFG.ow):-lose(CFG.ol)},(opp.five||[]).map(p=>String(p&&p[0])).slice(0,5))}
+    else{const L=trainTeams();L.sort((a,b)=>Math.abs(a.o-me.o)-Math.abs(b.o-me.o));const t=L[Math.floor(Math.random()*Math.min(4,L.length))];
+      vs('🤖','Personne en ligne : match contre l’IA !',`L’IA joue avec ${esc(t.n)} · victoire +${CFG.tw} pts · défaite −${CFG.tl} pts`,'IA '+t.n,t.o,'🤖 CONTRE L’IA');
+      await wait(1700);if(!S.querySelector('.qm.found'))return;
+      play('IA · '+t.n,t.o,w=>{D.rec[w?'w':'l']++;save();return w?reward(CFG.tw):-lose(CFG.tl)},t.f.map(x=>x.n))}}
   function draw(){
     if(!D.coach||!C(D.coach)){D.coach=BASEC.id;D.coaches[BASEC.id]=D.coaches[BASEC.id]||1;save()}
     if(view==='team'&&slot){const isC=slot==='c',used=[...D.five,...D.bench].filter(Boolean);
@@ -65,10 +89,10 @@
         <div class="plist">${L.length?L.map(x=>`<button class="pl" data-pick="${esc(x.id)}" ${!isC&&(used.includes(x.id)||hurt(x.id))?'disabled':''}>${card(x)}${fc(x)}<span><b>${esc(x.n)}</b><small>${esc(x.club)} · ${LGN[x.lg]}${!isC&&injOf(x)?' · <b style="color:'+(hurt(x.id)?'#c53030':'#b7791f')+'">'+injTxt(x)+'</b>':''}</small></span><span class="r">${isC?'Coach':`${String(x.p).replace('.',',')} pts · ${String(x.rb).replace('.',',')} reb · ${String(x.as).replace('.',',')} pd`}</span></button>`).join('')+`<button class="pl" data-pick=""><span class="o" style="background:#9ca3af">–</span><b>Laisser la place vide</b></button>`:`<div class="empty">Tu n’as pas encore ${isC?'d’entraîneur':'de joueur'} : ouvre des packs !</div>`}</div>`);
       $('bk').onclick=()=>{slot=null;draw()};
       S.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const v=b.dataset.pick||null;if(isC)D.coach=v;else if(slot[0]==='f')D.five[+slot[1]]=v;else D.bench[+slot[1]]=v;save();slot=null;draw()});return}
-    if(view==='team'){shell(`<div class="court"><div class="crow">${[0,1].map(i=>slt(D.five[i],'f'+i)).join('')}</div><div class="crow">${[2,3,4].map(i=>slt(D.five[i],'f'+i)).join('')}</div></div>
+    if(view==='team'){shell(`<button class="qmbtn" id="qmgo" type="button"><span class="qi">🌍</span><span class="qx"><b>JOUER UN MATCH</b><small>En ligne contre un ami · contre l’IA si personne n’est là</small></span><span class="qa">›</span></button><div class="court"><div class="crow">${[0,1].map(i=>slt(D.five[i],'f'+i)).join('')}</div><div class="crow">${[2,3,4].map(i=>slt(D.five[i],'f'+i)).join('')}</div></div>
       <div class="lbl" style="padding:2px 16px 0">Banc et entraîneur</div><div class="bench">${[0,1,2].map(i=>slt(D.bench[i],'b'+i)).join('')}${slt(D.coach,'c',true)}</div>
       <p class="jnote">Touche une place pour choisir. Chimie : bonus quand plusieurs titulaires jouent dans le même club, et quand ton entraîneur entraîne l’un d’eux. Collection : ${owned().length} joueurs · ${Object.keys(D.coaches).length} entraîneurs.<br>🚑 Un joueur NBA blessé en vrai ne peut pas jouer : il ne compte pas dans la note et tu dois le remplacer (liste ${INJ.src} du ${+INJ.as.slice(8)} ${MO[+INJ.as.slice(5,7)-1]}).${D.five.concat(D.bench).filter(id=>id&&hurt(id)).length?`<br><b style="color:#c53030">Blessés dans ton équipe : ${D.five.concat(D.bench).filter(id=>id&&hurt(id)).map(id=>esc(P(id).n)+' ('+injTxt(P(id)).replace('🚑 Blessé · ','')+')').join(', ')}</b>`:''}</p>`);
-      S.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{slot=b.dataset.slot;draw()});return}
+      S.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{slot=b.dataset.slot;draw()});$('qmgo').onclick=quickMatch;return}
     if(view==='packs'){const b=window.CSW?CSW.bal():0;
       const PK=[['p','🏀','Paquet Joueurs','3 joueurs de toutes les ligues',CFG.pk.p,'linear-gradient(135deg,#1e3a8a,#3b82f6)'],['fr','🇫🇷🇨🇭','Paquet France‑Suisse','3 joueurs Betclic Élite, SB League, LNB',CFG.pk.fr,'linear-gradient(135deg,#1d4ed8,#c8102e)'],['or','✨','Paquet Or','5 joueurs dont 1 Or (85+) garanti',CFG.pk.or,'linear-gradient(135deg,#f59e0b,#92400e)'],['bl','💎','Paquet Diamant Blazi','3 joueurs dont la carte spéciale Diamant Blazi garantie',CFG.pk.bl,'linear-gradient(135deg,#0891b2,#7c3aed 55%,#db2777)'],['c','📋','Paquet Coach','1 entraîneur NBA, Europe ou Suisse',CFG.pk.c,'linear-gradient(135deg,#0b1d3a,#475569)']];
       shell(`<div class="pks">${PK.map(p=>`<button class="pkx" data-pk="${p[0]}" style="background:${p[5]}" ${b<p[4]?'disabled':''}><span>${p[1]}</span>${p[2]}<small>${p[3]}</small><i>${p[4]} pts</i></button>`).join('')}</div>
@@ -80,8 +104,7 @@
         else{const src=k==='fr'?POOL.filter(x=>['be','sb','ch'].includes(x.lg)):POOL,n=k==='or'?5:3;
           for(let i=0;i<n;i++){let L;if(k==='bl'&&i===0)L=src.filter(x=>x.sp);else if(k==='or'&&i===0)L=src.filter(x=>x.o>=85);else{const r=Math.random(),t=r<.08?'g':r<.35?'s':'b';L=src.filter(x=>tier(x.o)===t)}if(!L.length)L=src;const x=pick(L);got.push(x);CSW.addCard(x.id)}}
         save();last=got;window.CSEVT&&CSEVT('dt_pack',1);try{window.CSSFX&&CSSFX.pack(got.some(x=>!x.id.startsWith('c|')&&x.o>=85||x.sp))}catch(e){}try{navigator.vibrate&&navigator.vibrate([15,40,15,40,30])}catch(e){}draw()});return}
-    if(view==='train'){const teams={};POOL.forEach(x=>{(teams[x.tid]=teams[x.tid]||[]).push(x)});
-      const L=Object.entries(teams).filter(([k,a])=>a.length>=5).map(([k,a])=>{a.sort((x,y)=>y.o-x.o);const f=a.slice(0,5),b=a.slice(5,8),c=COACH.find(c=>c.tid===k);const avg=z=>z.reduce((s,y)=>s+y.o,0)/z.length;return{k,n:k.startsWith('nba|')?TM[k.slice(4)].city+' '+TM[k.slice(4)].nick:k.split('|')[1],lg:k.split('|')[0],o:Math.round(avg(f)*.82+(b.length?avg(b):60)*.1+(c?c.o:65)*.08),f}}).sort((a,b)=>b.o-a.o);
+    if(view==='train'){const L=trainTeams();
       shell(`<p class="jnote" style="padding-top:8px">Joue contre une vraie équipe (ses 5 meilleurs joueurs de la saison). Victoire +${CFG.tw} pts, défaite −${CFG.tl} pts (${CFG.cap} victoires récompensées par jour).</p><div class="plist">${L.map(t=>`<button class="opp" data-opp="${esc(t.k)}"><span><b>${esc(t.n)}</b><small>${LGN[t.lg]} · ${t.f.slice(0,2).map(x=>esc(x.n)).join(', ')}…</small></span><span class="o">${t.o}</span></button>`).join('')}</div>`);
       S.querySelectorAll('[data-opp]').forEach(b=>b.onclick=()=>{const t=L.find(x=>x.k===b.dataset.opp);play(t.n,t.o,(w)=>{D.rec[w?'w':'l']++;save();return w?reward(CFG.tw):-lose(CFG.tl)},t.f.map(x=>x.n))});return}
     if(view==='drill'){if(D.dd!==today()){D.dd=today();D.dn=0;save()}const free=Math.max(0,CFG.free-D.dn),L=owned().sort((a,b)=>b.o-a.o);
@@ -161,14 +184,14 @@
     if(!box())return;
     const rows=snap.docs.map(d=>({id:d.id,...d.data()})),mine=rows.find(r=>r.id===UID),others=rows.filter(r=>r.id!==UID&&Array.isArray(r.five)&&!CFG.ban.includes(r.id));
     const top=[...rows].filter(r=>!CFG.ban.includes(r.id)).sort((a,b)=>(+b.w||0)-(+a.w||0)).slice(0,10);
-    S.querySelector('#onl').outerHTML=`<div class="list"><button class="jgo" id="pub" style="margin:0" ${F.length<5?'disabled':''}>${mine?'Mettre à jour mon équipe en ligne':'Publier mon équipe en ligne'} (${me.o})</button>
+    S.querySelector('#onl').outerHTML=`<div class="list"><button class="qmbtn" id="qmgo2" type="button"><span class="qi">🌍</span><span class="qx"><b>JOUER UN MATCH</b><small>En ligne contre un ami · contre l’IA si personne n’est là</small></span><span class="qa">›</span></button><button class="jgo" id="pub" style="margin:0" ${F.length<5?'disabled':''}>${mine?'Mettre à jour mon équipe en ligne':'Publier mon équipe en ligne'} (${me.o})</button>
       <p class="note" style="padding:0">Ton pseudo (${esc(nick)}), ta note, tes 5 titulaires et ton bilan en ligne sont visibles par les personnes qui ont accès à l’appli. Choisis ton pseudo dans la Boutique.</p>
       <div class="lbl">Adversaires en ligne · victoire +${CFG.ow} pts, défaite −${CFG.ol} pts</div>${others.length?others.map(r=>`<button class="opp" data-on="${esc(r.id)}"><span><b></b><small></small></span><span class="o">${+r.ovr||0}</span></button>`).join(''):'<div class="empty">Personne d’autre n’a encore publié d’équipe. Partage l’appli avec tes amis pour jouer contre eux !</div>'}
       <div class="lbl">Classement en ligne</div>${top.length?top.map((r,i)=>`<div class="mini" data-top="${esc(r.id)}"><span class="res" style="background:#1d4ed8">${i+1}</span><b></b><span class="s"></span></div>`).join(''):'<div class="empty">Pas encore de classement.</div>'}</div>`;
     S.querySelectorAll('[data-on]').forEach(b=>{const r=others.find(x=>x.id===b.dataset.on);b.querySelector('b').textContent=String(r.nick||'Joueur').slice(0,16);b.querySelector('small').textContent=(r.five||[]).slice(0,3).map(p=>String(p&&p[0])).join(', ')+' · '+(+r.w||0)+'‑'+(+r.l||0);
       b.onclick=()=>play(String(r.nick||'Joueur').slice(0,16),Math.max(40,Math.min(99,+r.ovr||60)),w=>{D.on[w?'w':'l']++;save();pubMe();return w?reward(CFG.ow):-lose(CFG.ol)},(r.five||[]).map(p=>String(p&&p[0])).slice(0,5))});
     S.querySelectorAll('[data-top]').forEach(d=>{const r=rows.find(x=>x.id===d.dataset.top);d.querySelector('b').textContent=String(r.nick||'Joueur').slice(0,16)+(r.id===UID?' (toi)':'');d.querySelector('.s').textContent=(+r.w||0)+' V · '+(+r.ovr||0)});
-    $('pub').onclick=async()=>{$('pub').disabled=true;await pubMe();online()}}
+    $('pub').onclick=async()=>{$('pub').disabled=true;await pubMe();online()};$('qmgo2').onclick=quickMatch}
   async function admin(){if(!ADM){view='team';return draw()}shell(`<div class="empty" id="adm">Chargement…</div>`);
     let db=null;try{db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){}
     const box=$('adm');if(!box)return;
