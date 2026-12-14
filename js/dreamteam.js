@@ -25,7 +25,7 @@
   const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],injTxt=x=>{const i=injOf(x);if(!i)return'';const[m,d]=i[1].split('-');return i[0]==='O'?`🚑 Blessé · retour ~${+d} ${MO[+m-1]}`:'⚠️ Incertain'};
   const gainXP=w=>{D.xp=D.xp||{};const out=[];const add=(id,n)=>{if(!id)return;const b=lvl(id);D.xp[id]=(D.xp[id]||0)+n;if(lvl(id)>b)out.push(id)};D.five.forEach(id=>!hurt(id)&&add(id,w?30:20));D.bench.forEach(id=>!hurt(id)&&add(id,10));save();return out};
   let dmsg='';
-  const CFG={pk:{p:100,fr:120,or:300,c:150,bl:150},tw:15,tl:3,ow:25,ol:5,cap:8,free:3,dc:20,ban:[]};let ADM=false;
+  const CFG={pk:{p:100,fr:120,or:300,c:150,bl:150},tw:15,tl:3,ow:25,ol:3,cap:8,free:3,dc:20,ban:[]};let ADM=false;
   (async()=>{try{const db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);if(db){const s=await db.doc('config/settings').get();if(s.exists){const d=s.data()||{};['tw','tl','ow','ol','cap','free','dc'].forEach(k=>{if(Number.isFinite(+d[k])&&+d[k]>=0)CFG[k]=+d[k]});if(d.pk)['p','fr','or','c'].forEach(k=>{if(Number.isFinite(+d.pk[k])&&+d.pk[k]>=0)CFG.pk[k]=+d.pk[k]});if(Array.isArray(d.ban))CFG.ban=d.ban.map(String);if(d.keys&&window.CSK)CSK.setMap(d.keys)}}const u=await claude.use('user');ADM=!!(u&&await u.isOwner());if(ADM)adminTab()}catch(e){}})();
   function adminTab(){const nav=document.querySelector('nav.tabs');if(!nav||$('t-admin'))return;const a=document.createElement('a');a.href='#';a.id='t-admin';a.setAttribute('role','button');
     a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin';
@@ -41,6 +41,9 @@
     return{o:Math.round(o+ch),ch}};
   // Récompenses (plafond par jour)
   const today=()=>new Date().toISOString().slice(0,10);
+  // Défaite : on perd des points (jamais en dessous de 0)
+  const lose=n=>{const b=window.CSW?CSW.bal():0,k=Math.max(0,Math.min(n,b));if(k&&window.CSW)CSW.spend(k);return k};
+  const gotRow=(got,win)=>got<0?`<div class="mini" style="color:#c53030">💸 Défaite<span class="s">${got} pts</span></div>`:win?`<div class="mini">💰 Récompense<span class="s">${got?'+'+got+' pts':'plafond du jour atteint'}</span></div>`:`<div class="mini">💸 Défaite<span class="s">0 pt (cagnotte vide)</span></div>`;
   const reward=n=>{if(D.day!==today()){D.day=today();D.rw=0}if(D.rw>=CFG.cap)return 0;D.rw++;save();if(window.CSW&&CSW.earn)CSW.earn(n);return n};
   const S=$('shb');let view='team',slot=null,last=null;
   const LGS={nba:'NBA',el:'EuroLigue',be:'Betclic',sb:'SBL',ch:'LNB',ote:'OTE'};
@@ -75,8 +78,8 @@
         save();last=got;try{navigator.vibrate&&navigator.vibrate([15,40,15,40,30])}catch(e){}draw()});return}
     if(view==='train'){const teams={};POOL.forEach(x=>{(teams[x.tid]=teams[x.tid]||[]).push(x)});
       const L=Object.entries(teams).filter(([k,a])=>a.length>=5).map(([k,a])=>{a.sort((x,y)=>y.o-x.o);const f=a.slice(0,5),b=a.slice(5,8),c=COACH.find(c=>c.tid===k);const avg=z=>z.reduce((s,y)=>s+y.o,0)/z.length;return{k,n:k.startsWith('nba|')?TM[k.slice(4)].city+' '+TM[k.slice(4)].nick:k.split('|')[1],lg:k.split('|')[0],o:Math.round(avg(f)*.82+(b.length?avg(b):60)*.1+(c?c.o:65)*.08),f}}).sort((a,b)=>b.o-a.o);
-      shell(`<p class="jnote" style="padding-top:8px">Joue contre une vraie équipe (ses 5 meilleurs joueurs de la saison). Victoire +${CFG.tw} pts, défaite +${CFG.tl} pts (${CFG.cap} matchs récompensés par jour).</p><div class="plist">${L.map(t=>`<button class="opp" data-opp="${esc(t.k)}"><span><b>${esc(t.n)}</b><small>${LGN[t.lg]} · ${t.f.slice(0,2).map(x=>esc(x.n)).join(', ')}…</small></span><span class="o">${t.o}</span></button>`).join('')}</div>`);
-      S.querySelectorAll('[data-opp]').forEach(b=>b.onclick=()=>{const t=L.find(x=>x.k===b.dataset.opp);play(t.n,t.o,(w)=>{D.rec[w?'w':'l']++;save();return reward(w?CFG.tw:CFG.tl)},t.f.map(x=>x.n))});return}
+      shell(`<p class="jnote" style="padding-top:8px">Joue contre une vraie équipe (ses 5 meilleurs joueurs de la saison). Victoire +${CFG.tw} pts, défaite −${CFG.tl} pts (${CFG.cap} victoires récompensées par jour).</p><div class="plist">${L.map(t=>`<button class="opp" data-opp="${esc(t.k)}"><span><b>${esc(t.n)}</b><small>${LGN[t.lg]} · ${t.f.slice(0,2).map(x=>esc(x.n)).join(', ')}…</small></span><span class="o">${t.o}</span></button>`).join('')}</div>`);
+      S.querySelectorAll('[data-opp]').forEach(b=>b.onclick=()=>{const t=L.find(x=>x.k===b.dataset.opp);play(t.n,t.o,(w)=>{D.rec[w?'w':'l']++;save();return w?reward(CFG.tw):-lose(CFG.tl)},t.f.map(x=>x.n))});return}
     if(view==='drill'){if(D.dd!==today()){D.dd=today();D.dn=0;save()}const free=Math.max(0,CFG.free-D.dn),L=owned().sort((a,b)=>b.o-a.o);
       shell(`${dmsg?`<div class="mini win" style="margin:10px 16px 0;background:#1f9d55;color:#fff;border:0">${dmsg}</div>`:''}<p class="jnote" style="padding-top:8px">Une séance donne +40 XP au joueur. 100 XP = +1 de note (jusqu’à +10). Les matchs d’entraînement et en ligne donnent aussi de l’XP à tes titulaires (+20, ou +30 si tu gagnes) et à ton banc (+10).<br><b>${free?`Séances gratuites aujourd’hui : ${free}`:`Séances gratuites finies pour aujourd’hui : ${CFG.dc} pts la séance.`}</b></p><div class="plist">${L.length?L.map(x=>{const mx=x.lv>=10,xp=XP(x.id)%100;return `<button class="pl" data-dr="${esc(x.id)}" ${mx||hurt(x.id)?'disabled':''}>${card(x)}${fc(x)}<span style="flex:1"><b>${esc(x.n)}${x.lv?` <small style="color:#1f9d55;font-weight:800">+${x.lv}</small>`:''}</b><span class="xpb"><i style="width:${mx?100:xp}%"></i></span></span><span class="r">${hurt(x.id)?'🚑 Blessé':mx?'Max':xp+' / 100 XP'}</span></button>`}).join(''):'<div class="empty">Ouvre des packs pour avoir des joueurs à entraîner.</div>'}</div>`);dmsg='';
       S.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{const id=b.dataset.dr;if(D.dn>=CFG.free&&!(window.CSW&&CSW.spend(CFG.dc)))return;D.dn++;const bl=lvl(id);D.xp=D.xp||{};D.xp[id]=(D.xp[id]||0)+40;save();const x=P(id);if(lvl(id)>bl)dmsg=`⬆️ ${esc(x.n)} progresse : note ${x.o} !`;try{navigator.vibrate&&navigator.vibrate(lvl(id)>bl?[20,40,20]:10)}catch(e){}const y=S.scrollTop;draw();S.scrollTop=y});return}
@@ -127,7 +130,7 @@
     function end(){stop2();upd();if(sa===sb){const s=F[Math.floor(Math.random()*F.length)];sa+=2;box[s.id]+=2;say(CSC.t('ot',{p:sn(s.n)}),'ok');upd()}
       const win=sa>sb,got=done(win),ups=gainXP(win),top=F.slice().sort((a,b)=>box[b.id]-box[a.id])[0];vib(win?[30,60,30,60,60]:[60]);
       ui(`<div class="list"><div class="mini win" style="background:${win?'#1f9d55':'#6b7280'};color:#fff;border:0"><span style="font-size:22px">${win?'🏆':'💪'}</span><b>${win?'Victoire':'Défaite'} ${sa}–${sb}</b></div>
-        <div class="mini">⭐ Meilleur marqueur<span class="s">${esc(top.n)} · ${box[top.id]} pts</span></div><div class="mini">💰 Récompense<span class="s">${got?'+'+got+' pts':'plafond du jour atteint'}</span></div>
+        <div class="mini">⭐ Meilleur marqueur<span class="s">${esc(top.n)} · ${box[top.id]} pts</span></div>${gotRow(got,win)}
         <div class="mini">📈 XP : titulaires +${win?30:20}, banc +10<span class="s">${ups.length?'⬆️ '+ups.map(id=>{const x=P(id);return esc(sn(x.n))+' '+x.o}).join(', '):''}</span></div>
         <div class="mini">Quart-temps<span class="s">${qa.map((v,i)=>v+'‑'+qb[i]).join(' · ')}</span></div><button class="jgo" id="again" style="margin:4px 0">Continuer</button></div>`);$('again').onclick=()=>draw()}
     say(CSC.t('start',{n:nick}));next()}
@@ -141,7 +144,7 @@
     $('shx').onclick=closeTeam;let a=0,b=0;
     [0,1,2,3].forEach(i=>setTimeout(()=>{if(!$('pa'))return;a+=qa[i];b+=qb[i];$('pa').textContent=a;$('pb').textContent=b;$('jst').textContent=['1er quart-temps','Mi-temps','3e quart-temps','Fin du match'][i];try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
       if(i===3)setTimeout(()=>{if(!$('dres'))return;const got=done(win),ups=gainXP(win);$('dres').innerHTML=`<div class="list"><div class="mini win" style="background:${win?'#1f9d55':'#6b7280'};color:#fff;border:0"><span style="font-size:22px">${win?'🏆':'💪'}</span><b>${win?'Victoire':'Défaite'} ${sMe}–${sOp}</b></div>
-        <div class="mini">⭐ ${esc(star.n)}<span class="s">${stp} pts</span></div><div class="mini">💰 Récompense<span class="s">${got?'+'+got+' pts':'plafond du jour atteint'}</span></div><div class="mini">📈 XP : titulaires +${win?30:20}, banc +10<span class="s">${ups.length?'⬆️ '+ups.map(id=>{const x=P(id);return esc(x.n.split(' ').slice(-1)[0])+' '+x.o}).join(', '):''}</span></div>
+        <div class="mini">⭐ ${esc(star.n)}<span class="s">${stp} pts</span></div>${gotRow(got,win)}<div class="mini">📈 XP : titulaires +${win?30:20}, banc +10<span class="s">${ups.length?'⬆️ '+ups.map(id=>{const x=P(id);return esc(x.n.split(' ').slice(-1)[0])+' '+x.o}).join(', '):''}</span></div>
         <p class="note" style="padding:0">Chances de victoire avant le match : ${Math.round(pA*100)} %.</p><button class="jgo" id="again" style="margin:4px 0">Continuer</button></div>`;$('again').onclick=()=>draw()},500)},600+i*900))}
   // En ligne : équipes partagées entre les personnes qui ont accès à l'appli
   let DB=null,UID=null;
@@ -156,10 +159,10 @@
     const top=[...rows].filter(r=>!CFG.ban.includes(r.id)).sort((a,b)=>(+b.w||0)-(+a.w||0)).slice(0,10);
     S.querySelector('#onl').outerHTML=`<div class="list"><button class="jgo" id="pub" style="margin:0" ${F.length<5?'disabled':''}>${mine?'Mettre à jour mon équipe en ligne':'Publier mon équipe en ligne'} (${me.o})</button>
       <p class="note" style="padding:0">Ton pseudo (${esc(nick)}), ta note, tes 5 titulaires et ton bilan en ligne sont visibles par les personnes qui ont accès à l’appli. Choisis ton pseudo dans la Boutique.</p>
-      <div class="lbl">Adversaires en ligne · victoire +${CFG.ow} pts</div>${others.length?others.map(r=>`<button class="opp" data-on="${esc(r.id)}"><span><b></b><small></small></span><span class="o">${+r.ovr||0}</span></button>`).join(''):'<div class="empty">Personne d’autre n’a encore publié d’équipe. Partage l’appli avec tes amis pour jouer contre eux !</div>'}
+      <div class="lbl">Adversaires en ligne · victoire +${CFG.ow} pts, défaite −${CFG.ol} pts</div>${others.length?others.map(r=>`<button class="opp" data-on="${esc(r.id)}"><span><b></b><small></small></span><span class="o">${+r.ovr||0}</span></button>`).join(''):'<div class="empty">Personne d’autre n’a encore publié d’équipe. Partage l’appli avec tes amis pour jouer contre eux !</div>'}
       <div class="lbl">Classement en ligne</div>${top.length?top.map((r,i)=>`<div class="mini" data-top="${esc(r.id)}"><span class="res" style="background:#1d4ed8">${i+1}</span><b></b><span class="s"></span></div>`).join(''):'<div class="empty">Pas encore de classement.</div>'}</div>`;
     S.querySelectorAll('[data-on]').forEach(b=>{const r=others.find(x=>x.id===b.dataset.on);b.querySelector('b').textContent=String(r.nick||'Joueur').slice(0,16);b.querySelector('small').textContent=(r.five||[]).slice(0,3).map(p=>String(p&&p[0])).join(', ')+' · '+(+r.w||0)+'‑'+(+r.l||0);
-      b.onclick=()=>play(String(r.nick||'Joueur').slice(0,16),Math.max(40,Math.min(99,+r.ovr||60)),w=>{D.on[w?'w':'l']++;save();pubMe();return reward(w?CFG.ow:CFG.ol)},(r.five||[]).map(p=>String(p&&p[0])).slice(0,5))});
+      b.onclick=()=>play(String(r.nick||'Joueur').slice(0,16),Math.max(40,Math.min(99,+r.ovr||60)),w=>{D.on[w?'w':'l']++;save();pubMe();return w?reward(CFG.ow):-lose(CFG.ol)},(r.five||[]).map(p=>String(p&&p[0])).slice(0,5))});
     S.querySelectorAll('[data-top]').forEach(d=>{const r=rows.find(x=>x.id===d.dataset.top);d.querySelector('b').textContent=String(r.nick||'Joueur').slice(0,16)+(r.id===UID?' (toi)':'');d.querySelector('.s').textContent=(+r.w||0)+' V · '+(+r.ovr||0)});
     $('pub').onclick=async()=>{$('pub').disabled=true;await pubMe();online()}}
   async function admin(){if(!ADM){view='team';return draw()}shell(`<div class="empty" id="adm">Chargement…</div>`);
@@ -180,7 +183,7 @@
       <div class="mini">📋 Entraîneurs<span class="s">${COACH.length}</span></div>
       <div class="lbl">⚙️ Réglages du jeu (pour tous les joueurs)</div>
       ${num('pk.p','Prix Paquet Joueurs',CFG.pk.p)}${num('pk.fr','Prix Paquet France‑Suisse',CFG.pk.fr)}${num('pk.or','Prix Paquet Or',CFG.pk.or)}${num('pk.c','Prix Paquet Coach',CFG.pk.c)}
-      ${num('tw','Victoire entraînement (pts)',CFG.tw)}${num('tl','Défaite entraînement (pts)',CFG.tl)}${num('ow','Victoire en ligne (pts)',CFG.ow)}${num('ol','Défaite en ligne (pts)',CFG.ol)}
+      ${num('tw','Victoire entraînement (pts)',CFG.tw)}${num('tl','Défaite entraînement (pts perdus)',CFG.tl)}${num('ow','Victoire en ligne (pts)',CFG.ow)}${num('ol','Défaite en ligne (pts perdus)',CFG.ol)}
       ${num('cap','Matchs récompensés par jour',CFG.cap)}${num('free','Séances gratuites par jour',CFG.free)}${num('dc','Prix d’une séance (pts)',CFG.dc)}
       <button class="jgo" id="asave" style="margin:4px 0" ${db?'':'disabled'}>Enregistrer les réglages</button><p class="note" style="padding:0" id="amsg">${db?'':'Base de données indisponible ici : les réglages ne peuvent pas être enregistrés.'}</p>
       <div id="keys" style="display:grid;gap:8px"></div>
