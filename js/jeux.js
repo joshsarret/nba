@@ -128,12 +128,16 @@
     const CAP=3000,today=new Date().toISOString().slice(0,10);
     const bank=n=>{const d=best.__day&&best.__day.d===today?best.__day:{d:today,n:0};const g=Math.max(0,Math.min(n,CAP-d.n));if(!g)return 0;d.n+=g;best.__day=d;store(key,best);earned+=g;if(window.CSW&&CSW.earn)CSW.earn(g);return g};
     shell('🎯 Lancers francs',`${esc(who)} · ${esc(team.n)}`,`<div class="fthud"><div><small>Points</small><b id="fpts">0</b></div><div class="ftmid"><div class="shots" id="fsh">${'<i></i>'.repeat(10)}</div><span id="fstreak" class="ftstreak"></span></div><div><small>Record</small><b id="fbest">${prev!=null?prev+'/10':'–'}</b></div><button class="ftsnd" id="fsnd" type="button" aria-label="Son">${SFX.on()?'🔊':'🔇'}</button></div>
+      <div class="ftwalw"><span class="ftwal" id="fwal" title="Ta cagnotte pour acheter des joueurs">💰 <b id="fwalv">${window.CSW?CSW.bal():0}</b> pts</span></div>
       ${court(team,who)}
       <div class="ftz" id="fz"><div class="gz" id="fg"></div><div class="cur" id="fc"></div></div><button class="jgo ftgo" id="fgo">Tirer !</button>
       <p class="jnote">Tire quand le ballon est dans la zone verte. <b>Au centre = PARFAIT</b>. <b>3 paniers de suite = 🔥 EN FEU</b> : score ×2.<br>💰 Chaque panier te rapporte <b>200 pts</b> (250 si PARFAIT), chaque tir raté te coûte <b>50 pts</b> pour acheter des joueurs dans les packs de la Dream Team.</p>`,true);
     const fg=$('fg'),fc=$('fc');const setZ=()=>{zs=rnd(.08,.92-zone);fg.style.left=zs*100+'%';fg.style.width=zone*100+'%'};setZ();
     $('fsnd').onclick=e=>{e.stopPropagation();SFX.toggle();$('fsnd').textContent=SFX.on()?'🔊':'🔇'};
     const loop=n=>{if($('sheet').hidden){stop();return}const dt=Math.min(.05,(n-last)/1000);last=n;if(!lock){pos+=dir*speed*dt;if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}fc.style.left=pos*100+'%'}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+    // Petit compteur de la cagnotte : le nombre défile jusqu'au nouveau total
+    const walTo=ok=>{const v=$('fwalv'),fw=$('fwal');if(!v||!window.CSW)return;const from=+v.textContent||0,to=CSW.bal(),t0=performance.now();fw.classList.remove('up','down');void fw.offsetWidth;if(to!==from)fw.classList.add(to>from?'up':'down');
+      const st=n=>{const k=Math.min(1,(n-t0)/600);v.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1&&$('fwalv'))requestAnimationFrame(st)};requestAnimationFrame(st)};
     const pop=(t,cls)=>{const c=$('ftcourtw');if(!c)return;const d=document.createElement('div');d.className='ftpop '+(cls||'');d.textContent=t;c.append(d);setTimeout(()=>d.remove(),1100)};
     const shoot=()=>{if(lock||shot>=10)return;lock=true;const ok=pos>=zs&&pos<=zs+zone,perfect=ok&&Math.abs(pos-(zs+zone/2))<=zone*.17;
       if(ok){made++;streak++;bestStreak=Math.max(bestStreak,streak);if(perfect)perfects++;const fire=streak>=3,gain=(perfect?15:10)*(fire?2:1);pts+=gain;zone=Math.max(.07,zone-.025);speed+=.12;
@@ -145,7 +149,7 @@
       fg.style.background=ok?'':'#c53030';SFX.shoot();throwBall(ok,{fire:streak>=3,perfect});
       later(()=>{$('fpts').textContent=pts;$('fpts').classList.remove('bump');void $('fpts').offsetWidth;$('fpts').classList.add('bump');
         const st=$('fstreak');st.textContent=streak>=3?`🔥 ×2 · ${streak} de suite`:streak>=2?`${streak} de suite`:'';st.className='ftstreak'+(streak>=3?' on':'');
-        const w=$('ftcourtw');if(w)w.classList.toggle('fire',streak>=3)},800);
+        const w=$('ftcourtw');if(w)w.classList.toggle('fire',streak>=3);walTo(ok)},800);
       later(()=>{fg.style.background='';if(shot<10){resetBall();setZ();lock=false;return}finish()},1350)};
     function finish(){const rec=prev==null||made>prev;if(rec){best[team.id]=made}
       store(key,best);const bonus=bank((made===10?500:0)+(rec&&prev!=null?200:0));const full=(best.__day&&best.__day.d===today?best.__day.n:0)>=CAP;

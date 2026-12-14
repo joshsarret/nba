@@ -503,3 +503,9 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .ftcoin small{color:#92400e}
 .ftbuy{background:linear-gradient(135deg,#1e3a8a,#3b82f6)!important;color:#fff!important;margin-top:8px}
 .ftpop.loss{left:auto;right:10%;top:8%;color:#fecaca;font-size:20px}
+.ftwalw{text-align:center;margin-top:6px}
+.ftwal{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:99px;background:linear-gradient(135deg,#fde68a,#f59e0b);color:#451a03;font-size:13px;font-weight:700;box-shadow:0 2px 8px -3px rgba(180,83,9,.6)}
+.ftwal b{font:800 18px/1 "Barlow Condensed",system-ui,sans-serif;min-width:2ch;text-align:end}
+.ftwal.up{animation:ftwup .6s}.ftwal.down{animation:ftwdn .5s}
+@keyframes ftwup{40%{transform:scale(1.15);box-shadow:0 0 0 3px #22c55e}}
+@keyframes ftwdn{25%{transform:translateX(-4px)}50%{transform:translateX(4px);box-shadow:0 0 0 3px #ef4444}}
