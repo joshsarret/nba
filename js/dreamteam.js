@@ -154,7 +154,7 @@
         <p class="jnote" style="padding:6px 16px"><b>CHANGER</b> = contrôler un autre joueur (en attaque aussi : TIRER ou PASSE pour appeler le ballon). <b>REMPLACER</b> = faire entrer un joueur du banc. Déplace ton joueur (cercle jaune) avec le joystick, les flèches/ZQSD ou la manette. <b>SPRINT</b> (Maj, R2) pour accélérer : attention à l’énergie. Près du panier, TIRER = <b>DUNK</b>. La passe part dans la direction du joystick. <b>Attaque</b> : TIRER (maintiens puis relâche dans le vert) ou PASSE. <b>Défense</b> : TIRER = contrer, PASSE = intercepter, CHANGER = prendre le défenseur le plus proche du ballon. Clavier : espace = tirer/contrer, E = passe/intercepter, R = changer. Manette : A/Croix, X/Carré, B/Rond.</p>
         <div id="lvlog" class="llog" style="padding:0 16px 10px"></div></div>`;
     const cv=$('lvc'),ctx=cv.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
-    const logs=[];const say=(t,c)=>{msg=t;msgC=c||'';msgT=2.6;logs.unshift(t);const l=$('lvlog');if(l)l.innerHTML=logs.slice(0,8).map(x=>`<div class="mini" style="min-height:0;padding:5px 10px;font-size:13px">${esc(x)}</div>`).join('');try{if(window.CSC)CSC.speak(t)}catch(e){}};
+    const logs=[];const say=(t,c)=>{msg=t;msgC=c||'';msgT=1.7;logs.unshift(t);const l=$('lvlog');if(l)l.innerHTML=logs.slice(0,8).map(x=>`<div class="mini" style="min-height:0;padding:5px 10px;font-size:13px">${esc(x)}</div>`).join('');try{if(window.CSC)CSC.speak(t)}catch(e){}};
     const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
     const whistle=()=>{if(window.CSAUDIO&&CSAUDIO.mine())return;try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=2900;g.gain.setValueAtTime(.05,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.45);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.45)}catch(e){}};
     const quit=()=>{over=true;cancelAnimationFrame(raf);window.CSLIVE=false;removeEventListener('keydown',kd,true);removeEventListener('keyup',ku,true)};
@@ -375,7 +375,7 @@
     // ----- Dessin (vue 3D) -----
     function render(){ctx.save();if(shake>0){shake-=.016;ctx.translate(rnd(-3,3)*shake*3,rnd(-3,3)*shake*3)}ctx.drawImage(bg,0,0,W,H);
       // arbitres qui suivent le jeu le long des lignes
-      [[clamp(ball.x*.7+90,CX0,CX1),CY0-8],[clamp(ball.x*.6+120,CX0,CX1),CY1+10]].forEach(([x,y],k)=>drawRef(x,y,k));
+      [[clamp(ball.x*.7+90,CX0+20,CX1-20),CY0-8],[ball.x>300?CX1+8:CX0-8,clamp(ball.y+40,120,250)]].forEach(([x,y],k)=>drawRef(x,y,k));
       const now=performance.now()/1000,L=ALLP.filter(p=>!p.out&&!p.pen).sort((a,b)=>a.y-b.y);
       const items=L.map(p=>({y:p.y,f:()=>drawPlayer(p,now)}));items.push({y:ball.y+.5,f:drawBall});items.sort((a,b)=>a.y-b.y).forEach(it=>it.f());
       // tableau d'affichage
@@ -384,9 +384,11 @@
       ctx.font='700 10px system-ui';ctx.fillStyle='#e2e8f0';ctx.textAlign='left';ctx.fillText(String(nick).slice(0,14),134,17);ctx.textAlign='right';ctx.fillText(String(oppName).slice(0,14),466,17);
       ctx.font='800 15px Barlow Condensed,system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(String(sa),238,19);ctx.fillText(String(sb),362,19);
       ctx.fillStyle=clock<=20?'#fca5a5':'#fff';ctx.fillText(mmss(clock)+(ot?'  PROL. 3c3':''),300,19);
-      ctx.font='800 11px Barlow Condensed,system-ui';ctx.fillStyle=sc<=5?'#ef4444':'#facc15';ctx.fillText('⏱ '+Math.max(0,Math.ceil(sc)),300,36);
+      ctx.font='800 11px Barlow Condensed,system-ui';ctx.fillStyle=sc<=5?'#ef4444':'#facc15';ctx.textAlign='right';ctx.fillText('⏱ '+Math.max(0,Math.ceil(sc)),474,36);ctx.textAlign='center';
       const pens=ALLP.filter(p=>p.pen>0);if(pens.length){ctx.font='700 10px system-ui';ctx.textAlign='left';pens.forEach((p,i)=>{ctx.fillStyle=p.team==='a'?'#fecaca':'#bbf7d0';ctx.fillText(`⏱ ${sn(p.n)} ${mmss(p.pen)}`,6+(p.team==='a'?0:470),42+i*12)})}
-      if(msgT>0&&msg){ctx.font='800 13px system-ui';const w=Math.min(560,ctx.measureText(msg).width+20);ctx.fillStyle=msgC==='ok'?'rgba(22,163,74,.92)':msgC==='ko'?'rgba(197,48,48,.92)':'rgba(0,0,0,.7)';ctx.fillRect(300-w/2,H-30,w,24);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(msg.length>70?msg.slice(0,68)+'…':msg,300,H-13)}
+      if(msgT>0&&msg){const a=Math.min(1,msgT*2.5),t=msg.length>58?msg.slice(0,56)+'…':msg;ctx.globalAlpha=a;ctx.font='700 11px system-ui';const w=Math.min(420,ctx.measureText(t).width+22),y=44;
+        ctx.fillStyle=msgC==='ok'?'rgba(22,163,74,.88)':msgC==='ko'?'rgba(197,48,48,.88)':'rgba(30,41,59,.62)';ctx.beginPath();ctx.roundRect?ctx.roundRect(300-w/2,y,w,19,10):ctx.rect(300-w/2,y,w,19);ctx.fill();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(t,300,y+13.5);ctx.globalAlpha=1}
       ctx.restore()}
     // Joueur debout, vu de biais : chaussures, jambes, short, maillot numéroté, bras, tête ; plus grand quand il est proche
     function drawPlayer(p,now){const q=PJ(p.x,p.y),s=q.s*1.15,v=Math.hypot(p.vx,p.vy),run=v>8,ph=now*13+p.i*1.7,st=run?Math.sin(ph):0,face=p.vx>4?1:p.vx<-4?-1:(p.team==='a'?1:-1);
