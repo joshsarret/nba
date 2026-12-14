@@ -6,7 +6,7 @@
   // Entraîneurs (sources : basketball-reference pour la NBA, Eurohoops et RFJ / Keystone-ATS pour l'Europe et la Suisse)
   const NBAC={ATL:'Quin Snyder',BOS:'Joe Mazzulla',BKN:'Jordi Fernandez',CHI:'Tiago Splitter',CHA:'Charles Lee',CLE:'Kenny Atkinson',DAL:'Dusty May',DEN:'David Adelman',DET:'J.B. Bickerstaff',GSW:'Steve Kerr',HOU:'Ime Udoka',IND:'Rick Carlisle',LAC:'Tyronn Lue',LAL:'JJ Redick',MEM:'Tuomas Iisalo',MIA:'Erik Spoelstra',MIL:'Taylor Jenkins',MIN:'Chris Finch',NOP:'Jamahl Mosley',NYK:'Mike Brown',OKC:'Mark Daigneault',ORL:'Sean Sweeney',PHI:'Nick Nurse',PHX:'Jordan Ott',POR:'Micah Nori',SAC:'Doug Christie',SAS:'Mitch Johnson',TOR:'Darko Rajakovic',UTA:'Will Hardy',WAS:'Brian Keefe'};
   const EUC=[['el','Real Madrid','Pedro Martinez'],['el','Valence','Xavi Albert'],['el','Bayern Munich','Anton Gavel'],['el','Paris Basketball','Max Lefevre'],['el','Baskonia','Paolo Galbiati'],['sb','Massagno','Robbi Gubitosa'],['ch','BC Boncourt','Nemanja Calasan']];
-  const LGN={nba:'NBA',el:'EuroLigue',be:'Betclic Élite',sb:'SB League',ch:'LNB suisse',ote:'💎 Carte spéciale · OTE 2025‑26'},LF={nba:1,el:.9,be:.8,sb:.7,ch:.62};
+  const LGN={nba:'NBA',el:'EuroLigue',be:'Betclic Élite',sb:'SB League',ch:'LNB suisse',ote:'💎 Carte spéciale · OTE 2025‑26',base:'Entraîneur de base'},LF={nba:1,el:.9,be:.8,sb:.7,ch:.62};
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const ovrOf=(lg,p,r,a)=>{const raw=p+.7*r+a;return Math.round(clamp(lg==='nba'?55+raw:lg==='el'?50+raw*1.15:lg==='be'?48+raw*1.1:45+raw,40,99))};
   const tier=o=>o>=85?'g':o>=75?'s':'b';
@@ -32,6 +32,9 @@
     a.onclick=e=>{e.preventDefault();lastFocus=a;view='admin';slot=null;last=null;draw();$('sheet').hidden=false;$('shx').focus()};nav.append(a);nav.classList.add('adm')}
   const COACH=(()=>{const L=[];Object.keys(NBAC).forEach(a=>{const t=TM[a];if(!t)return;const pc=t.w/((t.w+t.l)||1);L.push({id:'c|'+NBAC[a],n:NBAC[a],club:t.nick,tid:'nba|'+a,lg:'nba',o:Math.round(clamp(62+35*pc*LF.nba,55,95))})});
     EUC.forEach(([lg,club,n])=>{const tb=LG[lg]&&LG[lg].tab.find(r=>r[0]===club);const pc=tb?tb[1]/((tb[1]+tb[2])||1):.5;L.push({id:'c|'+n,n,club,tid:lg+'|'+club,lg,o:Math.round(clamp(62+35*pc*LF[lg],55,95))})});return L})();
+  // Entraîneur de base (personnage inventé) : chaque joueur commence avec lui, pour avoir un coach dès le début
+  const BASEC={id:'c|Coach Courtside',n:'Coach Courtside',club:'Courtside',tid:'base|Courtside',lg:'base',o:60,base:1};COACH.push(BASEC);
+  D.coaches=D.coaches||{};if(!D.coaches[BASEC.id]){D.coaches[BASEC.id]=1;if(!D.coach)D.coach=BASEC.id;save()}
   const C=id=>COACH.find(x=>x.id===id);
   const owned=()=>{const c=window.CSW&&CSW.cards?CSW.cards():{};return POOL.filter(x=>c[x.id]).map(up)};
   // Valeur de l'équipe
@@ -46,7 +49,7 @@
   const gotRow=(got,win)=>got<0?`<div class="mini" style="color:#c53030">💸 Défaite<span class="s">${got} pts</span></div>`:win?`<div class="mini">💰 Récompense<span class="s">${got?'+'+got+' pts':'plafond du jour atteint'}</span></div>`:`<div class="mini">💸 Défaite<span class="s">0 pt (cagnotte vide)</span></div>`;
   const reward=n=>{if(D.day!==today()){D.day=today();D.rw=0}if(D.rw>=CFG.cap)return 0;D.rw++;save();if(window.CSW&&CSW.earn)CSW.earn(n);return n};
   const S=$('shb');let view='team',slot=null,last=null;
-  const LGS={nba:'NBA',el:'EuroLigue',be:'Betclic',sb:'SBL',ch:'LNB',ote:'OTE'};
+  const LGS={nba:'NBA',el:'EuroLigue',be:'Betclic',sb:'SBL',ch:'LNB',ote:'OTE',base:'de base'};
   const fc=x=>{const a=x.tid&&x.tid.startsWith('nba|')?x.tid.slice(4):null,c=a&&TM[a]?TM[a].c:ecol(x.club||x.n);return `<span class="fc${x.sp?' dia':''}" style="background:${c}" aria-hidden="true">${esc(ini(x.n))}</span>`};
   const card=(x)=>`<span class="o ${x.id.startsWith('c|')?'k':tier(x.o)}${x.sp?' dia':''}">${x.o}</span>`;
   const shell=(body)=>{const t=teamOvr(),b=window.CSW?CSW.bal():0;S.innerHTML=`<div class="shh dth"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">⭐ Ma Dream Team</h2><p>Joueurs et entraîneurs de la NBA, d’Europe, de France et de Suisse. Notes calculées avec leurs vraies stats de la saison.</p></div>
@@ -72,7 +75,7 @@
         <p class="jnote">Or = note 85+, Argent = 75 à 84, Bronze = moins de 75. Les doubles comptent dans ta collection.</p>`);
       S.querySelectorAll('[data-pk]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.pk,price=CFG.pk[k];if(!window.CSW||!CSW.spend(price))return;
         const pick=a=>a[Math.floor(Math.random()*a.length)],got=[];
-        if(k==='c'){const x=pick(COACH);D.coaches[x.id]=(D.coaches[x.id]||0)+1;got.push(x)}
+        if(k==='c'){const x=pick(COACH.filter(c=>!c.base));D.coaches[x.id]=(D.coaches[x.id]||0)+1;got.push(x)}
         else{const src=k==='fr'?POOL.filter(x=>['be','sb','ch'].includes(x.lg)):POOL,n=k==='or'?5:3;
           for(let i=0;i<n;i++){let L;if(k==='bl'&&i===0)L=src.filter(x=>x.sp);else if(k==='or'&&i===0)L=src.filter(x=>x.o>=85);else{const r=Math.random(),t=r<.08?'g':r<.35?'s':'b';L=src.filter(x=>tier(x.o)===t)}if(!L.length)L=src;const x=pick(L);got.push(x);CSW.addCard(x.id)}}
         save();last=got;try{navigator.vibrate&&navigator.vibrate([15,40,15,40,30])}catch(e){}draw()});return}
