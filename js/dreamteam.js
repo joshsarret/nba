@@ -148,7 +148,7 @@
   async function online(){shell(`<div class="empty" id="onl">Connexion…</div>`);const box=()=>$('onl');
     try{DB=DB||await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);const U=await claude.use('user');UID=UID||(U&&await U.id())}catch(e){DB=null}
     if(!box())return;
-    if(!DB||!UID){box().textContent='Le mode en ligne n’est pas disponible ici. Il marche quand tu ouvres l’appli connecté à Claude, et quand tu la partages avec des amis : ils pourront publier leur équipe et vous jouerez les uns contre les autres.';return}
+    if(!DB||!UID){box().textContent=window.CSBACKEND?'Connexion au serveur impossible pour l’instant. Vérifie ta connexion Internet et réessaie.':'Le mode en ligne n’est pas encore branché sur cette version de l’appli.';return}
     const me=teamOvr(),F=D.five.map(P).filter(Boolean),nick=((window.CSW&&CSW.nick&&CSW.nick())||'Joueur').slice(0,16);
     let snap;try{snap=await DB.collection('teams').limit(50).get()}catch(e){if(box())box().textContent='Impossible de lire les équipes en ligne pour l’instant.';return}
     if(!box())return;
