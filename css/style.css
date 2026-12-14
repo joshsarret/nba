@@ -620,3 +620,11 @@ ol.inst li::marker{color:var(--or2);font-weight:800}
 .musm button small{font-weight:500;font-size:11.5px;color:var(--mut)}
 .musm button[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset}
 .musm .sp{background:#1db954;border-color:#1db954;color:#fff}.musm .sp small{color:rgba(255,255,255,.9)}
+
+/* Plein écran du match */
+.lv.fs,.lv:fullscreen{background:#0b0b10;overflow:auto;display:flex;flex-direction:column;justify-content:center}
+.lv:fullscreen canvas,.lv.fs canvas{width:auto;height:min(72vh,calc(100vw * 340 / 600));max-width:100%;margin:6px auto 0}
+.lv:fullscreen .jnote,.lv:fullscreen #lvlog{display:none}
+.lv.fs{position:fixed;inset:0;z-index:70}
+@media (orientation:landscape){.lv:fullscreen .lvctl{position:absolute;left:0;right:0;bottom:8px;padding:0 14px;justify-content:space-between;pointer-events:none}
+.lv:fullscreen .lvctl>*{pointer-events:auto}.lv:fullscreen .lvbtn{flex:0 0 300px;opacity:.92}.lv:fullscreen canvas{height:100vh;margin:0 auto}}
