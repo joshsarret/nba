@@ -1,5 +1,5 @@
-/* Fond d'écran derrière toute l'appli (image css/fond.jpg), sur téléphone et sur ordinateur */
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.42)),url(fond.jpg) center/cover no-repeat}
+/* Fond d'écran derrière toute l'appli (image css/fon ecran.webp), sur téléphone et sur ordinateur */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.42)),url("fon%20ecran.webp") center/cover no-repeat}
 .app{background:color-mix(in srgb,var(--bg) 80%,transparent)!important;backdrop-filter:blur(2px)}
 
 /* Version ordinateur : sur un grand écran (960 px et plus), menu à gauche, contenu en plusieurs colonnes, fenêtres centrées.
