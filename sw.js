@@ -2,7 +2,7 @@
 // Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version publiée sur GitHub ;
 // hors ligne, on utilise la dernière version gardée en mémoire.
 // Changer VERSION à chaque mise à jour importante pour vider l'ancien cache.
-const VERSION = 'courtside-v20';
+const VERSION = 'courtside-v21';
 const SHELL = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const SHELL = [
   'css/style.css',
   'data/nba.js',
   'data/europe.js',
+  'data/joueurs.js',
   'js/backend.js',
   'js/sync.js',
   'js/app.js',
@@ -27,6 +28,8 @@ const SHELL = [
   'js/compte.js',
   'js/installation.js',
   'js/start.js',
+  'js/nouveautes.js',
+  'js/lancers3d.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png'
