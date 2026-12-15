@@ -13,13 +13,13 @@
   "theme_color": "#f26b1d",
   "categories": ["sports", "games"],
   "icons": [
-    { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" },
-    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Matchs", "url": "./#matchs", "icons": [{ "src": "icons/logo.svg", "sizes": "any" }] },
-    { "name": "Classement", "url": "./#classement", "icons": [{ "src": "icons/logo.svg", "sizes": "any" }] },
-    { "name": "Europe", "url": "./#paris", "icons": [{ "src": "icons/logo.svg", "sizes": "any" }] }
+    { "name": "Matchs", "url": "./#matchs", "icons": [{ "src": "icons/apple-touch-icon.png", "sizes": "180x180" }] },
+    { "name": "Classement", "url": "./#classement", "icons": [{ "src": "icons/apple-touch-icon.png", "sizes": "180x180" }] },
+    { "name": "Europe", "url": "./#paris", "icons": [{ "src": "icons/apple-touch-icon.png", "sizes": "180x180" }] }
   ]
 }
