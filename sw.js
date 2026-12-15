@@ -1,8 +1,8 @@
 // Service worker : permet d'installer l'appli et de l'ouvrir même sans connexion.
-// Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version publiée sur GitHub ;
+// Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version publiée sur GitHub (sans passer par le cache du navigateur) ;
 // hors ligne, on utilise la dernière version gardée en mémoire.
 // Changer VERSION à chaque mise à jour importante pour vider l'ancien cache.
-const VERSION = 'courtside-v25';
+const VERSION = 'courtside-v28';
 const SHELL = [
   './',
   'index.html',
@@ -20,7 +20,6 @@ const SHELL = [
   'js/jeux.js',
   'js/archives.js',
   'js/boutique.js',
-  'js/dreamteam.js',
   'js/pronos.js',
   'js/defis.js',
   'js/manette.js',
@@ -53,10 +52,10 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Fichiers de l'appli : réseau d'abord, cache si hors ligne
+  // Fichiers de l'appli : réseau d'abord (sans le cache du navigateur), cache si hors ligne
   if (url.origin === location.origin) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then(res => {
           if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
           return res;
