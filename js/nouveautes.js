@@ -42,15 +42,20 @@
     try{Object.keys(ESEA).forEach(k=>{const i=k.indexOf('|'),lg=k.slice(0,i),club=k.slice(i+1),e=ESEA[k];if(!DIRL[lg])return;(e.r||[]).forEach(r=>L.push({n:r[0],lg,club,c:clubC(club),g:r[1],p:r[2],rb:r[3],as:r[4],d:e.d,src:e.src||''}))})}catch(e){}
     L.forEach((x,i)=>{x.i=i;x.tot=Math.round(x.g*x.p);const hy=x.n.replace(/‑/g,'-'),c=ORIG[(x.lg==='nba'?x.ab:x.club)+'@'+x.n]||ORIG[x.n]||ORIG[hy];x.or=c?c.map(k=>({f:flag(k),n:J.fr[k]||k})):null;x.ors=x.or?x.or.map(c=>c.n).join(' '):'';if(x.ab==='BKN'&&BKNF[x.n])x.n=BKNF[x.n]});
     return L})();
-  const av=(x,big)=>{const s=big?64:40;return `<svg aria-hidden="true" viewBox="0 0 64 64" width="${s}" height="${s}" style="flex:none;border-radius:50%;box-shadow:0 0 0 2px ${x.c}"><rect width="64" height="64" fill="#cbd5e1"/><circle cx="32" cy="25" r="11.5" fill="#475569"/><path d="M8 66c1-15 10-23 24-23s23 8 24 23z" fill="${x.c}"/><path d="M24 44q8 9 16 0" fill="none" stroke="#fff" stroke-width="2.2"/><text x="32" y="60" text-anchor="middle" font-family="Barlow Condensed,Barlow,sans-serif" font-weight="800" font-size="12" fill="#fff">${esc(ini2(x.n))}</text></svg>`};
+  // Photos : fichier data/photos.js chargé une seule fois, à la première ouverture de « Tous les joueurs »
+  let phReq=false,redraw=null;
+  const loadPh=()=>{if(phReq||window.CSPH)return;phReq=true;const s=document.createElement('script');s.src='data/photos.js';s.onerror=()=>{phReq=false};document.body.append(s)};
+  window.addEventListener('csph',()=>{try{if(redraw&&!$('sheet').hidden)redraw()}catch(e){}});
+  const phOf=x=>window.CSPH&&(CSPH[x.n]||CSPH[x.n.replace(/‑/g,'-')]);
+  const av=(x,big)=>{const s=big?64:40,p=phOf(x);if(p&&/^data:image\/jpeg;base64,/.test(p))return `<img src="${p}" alt="" style="flex:none;width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 2px ${x.c}">`;return `<svg aria-hidden="true" viewBox="0 0 64 64" width="${s}" height="${s}" style="flex:none;border-radius:50%;box-shadow:0 0 0 2px ${x.c}"><rect width="64" height="64" fill="#cbd5e1"/><circle cx="32" cy="25" r="11.5" fill="#475569"/><path d="M8 66c1-15 10-23 24-23s23 8 24 23z" fill="${x.c}"/><path d="M24 44q8 9 16 0" fill="none" stroke="#fff" stroke-width="2.2"/><text x="32" y="60" text-anchor="middle" font-family="Barlow Condensed,Barlow,sans-serif" font-weight="800" font-size="12" fill="#fff">${esc(ini2(x.n))}</text></svg>`};
   const games=x=>{const out=[],key=nmz(x.n).replace(/[‐‑-]/g,' ');
     if(x.lg==='nba')Object.keys(BX).forEach(k=>{const g=G.find(y=>y.k===k);if(!g)return;['h','a'].forEach(sd=>{const r=BX[k][sd].find(p=>nmz(p[0])===nmz(x.n));if(!r)return;const me=sd==='h'?g.h:g.a,op=sd==='h'?g.a:g.h,ms=sd==='h'?g.hs:g.as,os=sd==='h'?g.as:g.hs;out.push({d:g.d,t:`${sd==='h'?'vs':'@'} ${TM[op]?TM[op].nick:op}`,res:`${ms>os?'V':'D'} ${ms}‑${os}`,s:`${r[2]} pts · ${r[3]} reb · ${r[4]} pd`,k,sd})})});
     if(x.lg==='ch'&&x.club==='BC Boncourt'&&typeof RFJ!=='undefined'){const kt=key.split(/\s+/);RFJ.forEach(m=>{const st=(m[5]||[]).filter(s=>{const t=nmz(s[0]).split(/\s+/);return t.length>1&&t.every(w=>kt.includes(w))});if(!st.length)return;out.push({d:new Date(m[0]+'T12:00'),t:`${m[2]?'vs':'@'} ${m[1]}`,res:`${m[3]>m[4]?'V':'D'} ${m[3]}‑${m[4]}`,s:st.map(s=>s[1]).join(' · ')+' (RFJ)'})})}
     return out.sort((a,b)=>b.d-a.d)};
   const DS={q:'',lg:'all',club:'',sort:'p',n:60};
   const sel='flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Barlow,sans-serif;padding:0 8px';
-  function openDir(){lastFocus=document.activeElement;drawDir();$('sheet').hidden=false}
-  function drawDir(){const S=$('shb');
+  function openDir(){lastFocus=document.activeElement;loadPh();drawDir();$('sheet').hidden=false}
+  function drawDir(){const S=$('shb');redraw=drawDir;
     const clubs=DS.lg==='all'?[]:[...new Set(DIR.filter(x=>x.lg===DS.lg).map(x=>x.club))].sort((a,b)=>a.localeCompare(b,'fr'));
     S.innerHTML=`<div class="shh" style="background:linear-gradient(135deg,#0f172a,#1d4ed8)"><button class="x" id="shx" aria-label="Fermer">×</button><h2 id="shT">👥 Tous les joueurs</h2><p>${DIR.length} joueurs · NBA, EuroLigue, Betclic Élite, SB League et LNB</p></div>
     <div class="srch" style="margin-top:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="dq" type="search" style="font:500 16px Barlow,sans-serif" placeholder="Joueur, club ou pays (ex. Suisse)" aria-label="Chercher un joueur, un club ou un pays" value="${esc(DS.q)}"></div>
@@ -73,7 +78,7 @@
     S.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{DS.lg=b.dataset.dl;DS.club='';DS.n=60;drawDir()});
     if($('dclub'))$('dclub').onchange=e=>{DS.club=e.target.value;DS.n=60;list()};
     $('dsort').onchange=e=>{DS.sort=e.target.value;DS.n=60;list()}}
-  function player(x){const S=$('shb'),gm=games(x),f=v=>String(v).replace('.',','),B=J.bio[x.n]||J.bio[x.n.replace(/‑/g,'-')];
+  function player(x){redraw=()=>player(x);const S=$('shb'),gm=games(x),f=v=>String(v).replace('.',','),B=J.bio[x.n]||J.bio[x.n.replace(/‑/g,'-')];
     const bio=B?`<div class="lbl" style="padding:4px 18px 0">📖 Biographie</div><div class="list">${B.f.map(([a,b])=>`<div class="mini" style="min-height:0"><span style="color:var(--mut);min-width:96px">${esc(a)}</span><b style="flex:1">${esc(b)}</b></div>`).join('')}</div>${B.t.map(p=>`<p style="margin:0;padding:6px 18px;line-height:1.5">${esc(p)}</p>`).join('')}<div class="lbl" style="padding:8px 18px 0">🏆 Palmarès</div><div class="list">${B.p.map(p=>`<div class="mini" style="min-height:0">🏅 <b>${esc(p)}</b></div>`).join('')}</div><p class="note">Sources : ${B.s.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--or2)">${esc(n)}</a>`).join(' · ')}</p>`:'';
     S.innerHTML=`<div class="shh" style="background:linear-gradient(135deg,${x.c},#0f172a)"><button class="x" id="shx" aria-label="Fermer">×</button><div style="display:flex;gap:14px;align-items:center;margin-top:6px">${av(x,true)}<div><h2 id="shT" style="margin:0">${esc(x.n)}</h2><p>${esc(x.club)} · ${DIRL[x.lg]}</p><p style="margin:4px 0 0;font-weight:700">${x.or?x.or.map(c=>c.f+' '+esc(c.n)).join(' · '):'Origine non trouvée'}</p></div></div></div>
     <div class="list" style="padding-top:12px"><button class="jback" id="dback">‹ Tous les joueurs</button></div>
