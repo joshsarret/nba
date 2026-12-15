@@ -2,12 +2,13 @@
 // Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version publiée sur GitHub ;
 // hors ligne, on utilise la dernière version gardée en mémoire.
 // Changer VERSION à chaque mise à jour importante pour vider l'ancien cache.
-const VERSION = 'courtside-v22';
+const VERSION = 'courtside-v23';
 const SHELL = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/style.css',
+  'css/pc.css',
   'data/nba.js',
   'data/europe.js',
   'data/joueurs.js',

@@ -1,0 +1,53 @@
+/* Version ordinateur : sur un grand écran (960 px et plus), menu à gauche, contenu en plusieurs colonnes, fenêtres centrées.
+   Sur téléphone et tablette en portrait, ce fichier ne change rien. */
+@media (min-width:960px){
+  body{background:light-dark(#e9e3db,#0b0908)}
+  .app{max-width:1280px;padding-left:240px;box-shadow:0 0 60px rgba(0,0,0,.12)}
+
+  /* Menu : colonne à gauche au lieu de la barre en bas */
+  nav.tabs{top:0;bottom:0;left:max(0px,calc(50% - 640px));transform:none;width:240px;max-width:none;
+    grid-template-columns:1fr;grid-auto-rows:min-content;align-content:start;gap:4px;
+    padding:20px 14px;border-top:0;border-right:1px solid var(--line)}
+  nav.tabs::before{content:"Courtside";display:block;padding:6px 14px 16px;font:800 28px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--or2)}
+  nav.tabs a{flex-direction:row;justify-content:flex-start;gap:14px;padding:10px 14px;min-height:50px;border-radius:12px;font-size:17px}
+  nav.tabs a:hover{background:light-dark(#f4efe9,#2a231f);color:var(--ink)}
+  nav.tabs a[aria-current=page]{background:light-dark(#fff1e6,#33211a)}
+  nav.tabs .ind{display:none}
+
+  /* En-tête et contenu */
+  header{padding:18px 28px 0}
+  .top h1{font-size:34px}
+  main{padding:4px 12px 40px}
+  .note{max-width:900px}
+
+  /* Listes, équipes et cartes en plusieurs colonnes */
+  main .list{grid-template-columns:repeat(auto-fill,minmax(400px,1fr));align-items:start}
+  main .list>#dirbtn,main .list>.lbl,main .list>.note,main .list>p,main .list>.empty{grid-column:1/-1}
+  .tg{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .hero{max-width:660px}
+  .seg,.lgs{max-width:620px}
+  .srch{max-width:620px}
+  .days{flex-wrap:wrap}
+
+  /* Fenêtres (fiches, jeux, boutique) : centrées, plus larges, coins arrondis partout */
+  .sheet{align-items:center;padding:24px}
+  .sh{max-width:720px;max-height:92vh;border-radius:22px;padding-bottom:20px}
+  .sh #dlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kp{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cards{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* Lancers francs : le terrain tient dans l'écran sans faire défiler */
+  .sh div:has(>#ftc){max-width:calc((92vh - 300px)*1.25);margin-inline:auto!important}
+
+  /* Survol à la souris */
+  .tc,.lk,.pr,.g,.jc,.it{transition:transform .12s,box-shadow .12s}
+  .tc:hover,.lk:hover,.pr:hover,.jc:hover,.it:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(0,0,0,.45)}
+
+  /* Petits messages en haut : sous l'en-tête, centrés sur le contenu */
+  .toast,.dots,.hint{left:calc(50% + 120px)}
+}
+@media (min-width:1500px){
+  .app{max-width:1440px}
+  nav.tabs{left:calc(50% - 720px)}
+  main .list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
